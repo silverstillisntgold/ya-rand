@@ -11,6 +11,8 @@ use crate::{
 /// This generator should only be used on devices which don't support 64-bit
 /// integer math, like microcontrollers and similar embedded devices.
 ///
+/// See crate-level documentation for Romu vs. Xoshiro discussion.
+///
 /// More information can be found at: <https://prng.di.unimi.it/>.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Xoshiro128pp {
@@ -40,9 +42,13 @@ impl Generator for Xoshiro128pp {
 
     #[inline]
     fn u64(&mut self) -> u64 {
+        // Not sure if there's a better way to do this, but if the user
+        // has chosen xoshiro128pp then they shouldn't be using u64
+        // operations at all so they're just fucking around and probably
+        // are about to find out. Type shit.
         let high = self.u32() as u64;
         let low = self.u32() as u64;
-        (high << u32::BITS) ^ low
+        (high << u32::BITS) | low
     }
 
     #[cfg_attr(feature = "inline", inline)]

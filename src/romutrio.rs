@@ -8,6 +8,11 @@ use crate::{
 /// This generator is extremely fast, high-quality, and small,
 /// but not cryptographically secure.
 ///
+/// This generator should **not** be used on devices which don't support 64-bit
+/// integer math, like microcontrollers and similar embedded devices.
+///
+/// See crate-level documentation for Romu vs. Xoshiro discussion.
+///
 /// More information can be found at: <https://romu-random.org/>.
 #[derive(Debug, PartialEq, Eq)]
 pub struct RomuTrio {
