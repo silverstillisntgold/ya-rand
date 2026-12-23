@@ -192,6 +192,7 @@ pub use getrandom::Error as GetrandomError;
 pub use rng::{Generator, SeedableGenerator};
 pub use romuquad::RomuQuad;
 pub use romutrio::RomuTrio;
+pub use xoshiro128pp::Xoshiro128pp;
 pub use xoshiro256pp::Xoshiro256pp;
 pub use xoshiro512pp::Xoshiro512pp;
 
@@ -205,6 +206,7 @@ mod rng;
 mod romuquad;
 mod romutrio;
 mod util;
+mod xoshiro128pp;
 mod xoshiro256pp;
 mod xoshiro512pp;
 
