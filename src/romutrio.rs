@@ -1,5 +1,7 @@
-use crate::rng::{Generator, SeedableGenerator};
-use crate::util;
+use crate::{
+    rng::{Generator, SeedableGenerator},
+    util,
+};
 
 /// Rust implementation of the RomuTrio PRNG.
 ///
