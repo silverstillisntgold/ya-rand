@@ -58,10 +58,12 @@ impl Generator for SecureRng {
         // We want to randomize **all** bits of the matrix, even the counter.
         let mut state = [0; _];
         getrandom::fill(&mut state)?;
+
         let mut buffer = Buffer { u8: [0; _] };
         let mut rng = ChaCha::from_bytes(state);
         rng.fill_exact(buffer.u8_mut());
         let index = 0;
+
         Ok(Self { buffer, rng, index })
     }
 
@@ -71,12 +73,14 @@ impl Generator for SecureRng {
             // This branch only occurs when `self.buffer` has
             // been exhausted: once after every 32 calls.
             core::hint::cold_path();
+
             self.rng.fill_exact(self.buffer.u8_mut());
-            // Needs to be zeroed **after** `self.buffer` is filled.
+            // Needs to be zeroed **after** `self.buffer` is filled (see below).
             self.index = 0;
         }
-        // Control flow of the above if-statement should ensure
-        // that this bounds check is optimized out.
+
+        // This bounds check gets optimized out when `self.index`
+        // is the last thing touched in the above branch.
         let ret = self.buffer.u64_get(self.index);
         self.index += 1;
         ret
