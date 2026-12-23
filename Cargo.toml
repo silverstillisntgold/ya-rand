@@ -13,6 +13,13 @@ categories = ["algorithms", "no-std"]
 [package.metadata.docs.rs]
 targets = ["x86_64-unknown-linux-gnu"]
 
+[features]
+default = ["secure", "std"]
+alloc = []
+inline = []
+secure = ["dep:chachacha"]
+std = ["alloc", "getrandom/std"]
+
 [dependencies]
 chachacha = { version = "0.5", features = ["_internal"], optional = true }
 getrandom = "0.4"
@@ -23,10 +30,3 @@ fastrand = "2.5"
 oorandom = "11.1"
 rand = "0.10"
 rayon = "1.12"
-
-[features]
-default = ["secure", "std"]
-alloc = []
-inline = []
-secure = ["dep:chachacha"]
-std = ["alloc", "getrandom/std"]
