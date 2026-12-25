@@ -25,16 +25,6 @@ impl Default for Xoshiro128pp {
     }
 }
 
-fn u64x2_to_u32x4(state: [u64; 2]) -> [u32; 4] {
-    // Prefer this kind of solution over a transmute since we
-    // avoid potential endianess inconsistency issues.
-    let high0 = (state[0] >> u32::BITS) as u32;
-    let low0 = state[0] as u32;
-    let high1 = (state[1] >> u32::BITS) as u32;
-    let low1 = state[1] as u32;
-    [high0, low0, high1, low1]
-}
-
 impl SeedableGenerator for Xoshiro128pp {
     fn new_with_seed(seed: u64) -> Self {
         let state = util::state_from_seed(seed);
@@ -79,4 +69,14 @@ impl Generator for Xoshiro128pp {
 
         result
     }
+}
+
+fn u64x2_to_u32x4(state: [u64; 2]) -> [u32; 4] {
+    // Prefer this kind of solution over a transmute since we
+    // avoid potential endianess inconsistency issues.
+    let high0 = (state[0] >> u32::BITS) as u32;
+    let low0 = state[0] as u32;
+    let high1 = (state[1] >> u32::BITS) as u32;
+    let low1 = state[1] as u32;
+    [high0, low0, high1, low1]
 }
