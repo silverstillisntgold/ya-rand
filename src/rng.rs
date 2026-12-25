@@ -240,6 +240,7 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>32</sup>).
     #[inline]
     fn u32(&mut self) -> u32 {
+        // Can't use `u32_bits` or we do a little infinite recursion.
         self.u64_bits(u32::BITS) as u32
     }
 
