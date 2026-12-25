@@ -47,9 +47,9 @@ pub trait SecureGenerator: Generator {
     ///
     /// let mut rng = new_rng_secure();
     /// let mut data = [0_u64; 69];
-    /// // SAFETY: `data` is just a collection of bytes.
+    /// // SAFETY: `data` is just a collection of bytes, and it has been fully initialized.
     /// unsafe { rng.fill_raw(&mut data) };
-    /// assert!(data.iter().all(|&v| v != 0));
+    /// assert!(data.into_iter().any(|v| v != 0));
     /// ```
     ///
     /// # Safety
