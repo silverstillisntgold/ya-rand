@@ -1,6 +1,6 @@
 /*!
-Provides the [`Encoder`] trait, as well as concrete implementations
-of the [RFC 4648] encodings and alphanumeric encoding.
+Provides the [`Encoder`] trait, implementations of the encodings specified
+by [RFC 4648], and an implementation for alphanumeric encoding.
 
 [RFC 4648]: https://datatracker.ietf.org/doc/html/rfc4648
 */
