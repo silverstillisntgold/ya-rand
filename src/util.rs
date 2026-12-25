@@ -13,21 +13,11 @@ pub unsafe fn as_bytes_mut<T>(slice: &mut [T]) -> &mut [u8] {
     }
 }
 
-/// Performs unsigned 128-bit multiplication on `x` and `y`, returning
-/// the result as a tuple of `u64` values in the format (high, low).
-#[inline]
-pub fn wide_mul(x: u64, y: u64) -> (u64, u64) {
-    let product = (x as u128).wrapping_mul(y as u128);
-    let high = (product >> u64::BITS) as u64;
-    let low = product as u64;
-    (high, low)
-}
-
 /// Returns an array filled with pseudorandom data from the output
 /// of a SplitMix64 PRNG, which is seeded using `seed`.
 pub fn state_from_seed<const SIZE: usize>(seed: u64) -> [u64; SIZE] {
     const {
-        assert!(SIZE != 0);
+        assert!(SIZE > 1);
     }
 
     let mut state = [0; _];
@@ -48,7 +38,7 @@ pub fn state_from_seed<const SIZE: usize>(seed: u64) -> [u64; SIZE] {
 /// Attempts to return an array filled with random data from operating system entropy.
 pub fn state_from_entropy<const SIZE: usize>() -> Result<[u64; SIZE], crate::GetrandomError> {
     const {
-        assert!(SIZE != 0);
+        assert!(SIZE > 1);
     }
 
     let mut state = [0; _];

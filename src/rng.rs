@@ -220,35 +220,62 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `usize` in the interval \[0, `usize::MAX`\].
     #[inline]
     fn usize(&mut self) -> usize {
-        self.bits(usize::BITS) as usize
+        if cfg!(target_pointer_width = "16") {
+            self.u16() as usize
+        } else if cfg!(target_pointer_width = "32") {
+            self.u32() as usize
+        } else if cfg!(target_pointer_width = "64") {
+            self.u64() as usize
+        } else {
+            panic!("unsupported target pointer width")
+        }
     }
 
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>32</sup>).
     #[inline]
     fn u32(&mut self) -> u32 {
-        self.bits(u32::BITS) as u32
+        self.u64_bits(u32::BITS) as u32
     }
 
     /// Returns a uniformly distributed `u16` in the interval [0, 2<sup>16</sup>).
     #[inline]
     fn u16(&mut self) -> u16 {
-        self.bits(u16::BITS) as u16
+        self.u32_bits(u16::BITS) as u16
     }
 
     /// Returns a uniformly distributed `u8` in the interval [0, 2<sup>8</sup>).
     #[inline]
     fn u8(&mut self) -> u8 {
-        self.bits(u8::BITS) as u8
+        self.u32_bits(u8::BITS) as u8
+    }
+
+    /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>`bit_count`</sup>).
+    ///
+    /// The value of `bit_count` is clamped to 64.
+    #[deprecated = "use `u64_bits` or `u32_bits` instead"]
+    #[inline]
+    fn bits(&mut self, bit_count: u32) -> u64 {
+        self.u64_bits(bit_count)
     }
 
     /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>`bit_count`</sup>).
     ///
     /// The value of `bit_count` is clamped to 64.
     #[inline]
-    fn bits(&mut self, bit_count: u32) -> u64 {
+    fn u64_bits(&mut self, bit_count: u32) -> u64 {
         // Need to use unbounded shift to correctly handle `bit_count` == 0.
         self.u64()
             .unbounded_shr(u64::BITS - bit_count.min(u64::BITS))
+    }
+
+    /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>`bit_count`</sup>).
+    ///
+    /// The value of `bit_count` is clamped to u32.
+    #[inline]
+    fn u32_bits(&mut self, bit_count: u32) -> u32 {
+        // Need to use unbounded shift to correctly handle `bit_count` == 0.
+        self.u32()
+            .unbounded_shr(u32::BITS - bit_count.min(u32::BITS))
     }
 
     /// A simple coinflip, returning a `bool` that has a 50% chance of being true.
@@ -276,7 +303,7 @@ pub trait Generator: Sized {
     #[inline]
     fn bool(&mut self) -> bool {
         // Compiles to a single "shr 63" instruction.
-        self.bits(1) == 1
+        self.u32_bits(1) == 1
     }
 
     /// Returns a uniformly distributed `u64` in the interval [0, `max`).
@@ -301,7 +328,7 @@ pub trait Generator: Sized {
     #[inline]
     fn bound(&mut self, max: u64) -> u64 {
         // Lemire's nearly divisionless method: https://arxiv.org/abs/1805.10941.
-        let (mut high, mut low) = util::wide_mul(self.u64(), max);
+        let (mut low, mut high) = self.u64().carrying_mul(max, 0);
 
         if low < max {
             // We don't necessarily care about the statistical odds of this path
@@ -311,7 +338,7 @@ pub trait Generator: Sized {
             // The dreaded division.
             let threshold = max.wrapping_neg() % max;
             while low < threshold {
-                (high, low) = util::wide_mul(self.u64(), max);
+                (low, high) = self.u64().carrying_mul(max, 0);
             }
         }
 

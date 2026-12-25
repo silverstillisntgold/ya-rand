@@ -221,6 +221,16 @@ pub fn new_rng() -> ShiroRng {
     ShiroRng::new()
 }
 
+/// The recommended way to create new PRNG instances for use on embedded devices.
+///
+/// TODO: docs on this being a 'try' variant and how getrandom needs to be given a custom seeder.
+///
+/// Identical to calling [`Xoshiro128pp::try_new`].
+#[inline]
+pub fn try_new_rng_embedded() -> Result<Xoshiro128pp, GetrandomError> {
+    Xoshiro128pp::try_new()
+}
+
 /// The recommended way to create new CRNG instances.
 ///
 /// Identical to calling [`SecureRng::new`].
@@ -346,19 +356,6 @@ mod tests {
         // checks but extra testing is fine by me.
         let all_values_are_ascii = distinct_chars.iter().all(|c| c.is_ascii());
         assert!(all_values_are_ascii);
-    }
-
-    #[test]
-    fn wide_mul() {
-        const SHIFT: u32 = 48;
-        const EXPECTED_HIGH: u64 = 1 << ((SHIFT * 2) - u64::BITS);
-        const EXPECTED_LOW: u64 = 0;
-        let x = 1 << SHIFT;
-        let y = x;
-        // 2^48 * 2^48 = 2^96
-        let (high, low) = util::wide_mul(x, y);
-        assert!(high == EXPECTED_HIGH);
-        assert!(low == EXPECTED_LOW);
     }
 
     #[test]
