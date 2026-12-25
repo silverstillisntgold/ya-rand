@@ -403,20 +403,20 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `f64` in the interval [0.0, 1.0).
     #[inline]
     fn f64(&mut self) -> f64 {
-        self.bits(F64_MANT) as f64 / F64_DIVISOR
+        self.u64_bits(F64_MANT) as f64 / F64_DIVISOR
     }
 
     /// Returns a uniformly distributed `f32` in the interval [0.0, 1.0).
     #[inline]
     fn f32(&mut self) -> f32 {
-        self.bits(F32_MANT) as f32 / F32_DIVISOR
+        self.u32_bits(F32_MANT) as f32 / F32_DIVISOR
     }
 
     /// Returns a uniformly distributed `f64` in the interval (0.0, 1.0].
     #[inline]
     fn f64_nonzero(&mut self) -> f64 {
         // Interval of (0, 2^53]
-        let nonzero = self.bits(F64_MANT) + 1;
+        let nonzero = self.u64_bits(F64_MANT) + 1;
         nonzero as f64 / F64_DIVISOR
     }
 
@@ -424,7 +424,7 @@ pub trait Generator: Sized {
     #[inline]
     fn f32_nonzero(&mut self) -> f32 {
         // Interval of (0, 2^24]
-        let nonzero = self.bits(F32_MANT) + 1;
+        let nonzero = self.u32_bits(F32_MANT) + 1;
         nonzero as f32 / F32_DIVISOR
     }
 
@@ -437,7 +437,7 @@ pub trait Generator: Sized {
         let mut x: i64;
         loop {
             // Start with an interval of [0, 2^54)
-            x = self.bits(BITS) as i64;
+            x = self.u64_bits(BITS) as i64;
             // Interval is now (0, 2^54)
             if x != 0 {
                 break;
@@ -458,7 +458,7 @@ pub trait Generator: Sized {
         let mut x: i64;
         loop {
             // Start with an interval of [0, 2^25)
-            x = self.bits(BITS) as i64;
+            x = self.u32_bits(BITS) as i64;
             // Interval is now (0, 2^25)
             if x != 0 {
                 break;
