@@ -165,7 +165,7 @@ being pedantic for the sake of it, but I've opted to use 10 rounds as a reasonab
 The security guarantees made to the user are identical to those made by ChaCha as an algorithm. It is up
 to you to determine if those guarantees meet the demands of your use case.
 
-I reserve the right to change the backing implementation at any time to another RNG which is at least as secure,
+I reserve the right to change the backing implementation at any time to another CRNG which is at least as secure,
 without changing the API or bumping the major/minor version number.
 
 [`Too Much Crypto`]: https://eprint.iacr.org/2019/1492
