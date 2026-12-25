@@ -104,18 +104,20 @@ pub trait SecureGenerator: Generator {
     #[inline(never)]
     fn text<E: Encoder>(&mut self, len: usize) -> String {
         const BYTE_VALUES: usize = 1 << u8::BITS;
+
         // Force all values of the vector to be initialized to a
         // non-zero value. This guarantees all the allocated memory
         // will be page-faulted and can massively improve performance
         // when encoding long strings.
         let mut bytes = vec![u8::MAX; len.max(E::MIN_LEN)];
+
         if BYTE_VALUES.is_multiple_of(E::CHARSET.len()) {
-            self.fill_bytes(&mut bytes);
             // Directly map each random u8 to a character in the set.
             // This approach is extremely efficient, but only produces
             // unbiased random sequences when the length of the current
             // `CHARSET` is divisible by the amount of possible u8 values,
             // which is why we need a fallback approach.
+            self.fill_bytes(&mut bytes);
             for byte in &mut bytes {
                 let random_index = *byte as usize;
                 // If we're in this branch then the charset's length is a
@@ -123,12 +125,13 @@ pub trait SecureGenerator: Generator {
                 *byte = E::CHARSET[random_index % E::CHARSET.len()];
             }
         } else {
-            // Alternative approach that's potentially much slower,
+            // Alternative approach that's potentially **much** slower,
             // but always produces unbiased results.
-            // The unwrap gets optimized out since rust can see that
+            // The unwrap gets optimized out since rustc can see that
             // `E::CHARSET` has a non-zero length.
             bytes.fill_with(|| *self.choose(E::CHARSET).unwrap());
         }
+
         // SAFETY: All provided encoders only use ascii values, and
         // custom `Encoder` implementations agree to do the same when
         // implementing the trait.
