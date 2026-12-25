@@ -367,6 +367,7 @@ pub trait Generator: Sized {
             // being hit, but we know that it should be the slow path because
             // we're always going to be doing a division if we reach it.
             core::hint::cold_path();
+
             // The dreaded division.
             let threshold = max.wrapping_neg() % max;
             while low < threshold {
@@ -421,6 +422,7 @@ pub trait Generator: Sized {
             // being hit, but we know that it should be the slow path because
             // we're always going to be doing a division if we reach it.
             core::hint::cold_path();
+
             // The dreaded division.
             let threshold = max.wrapping_neg() % max;
             while low < threshold {
@@ -466,7 +468,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
     ///
-    /// It is expected that `max` != `u64::MAX`.
+    /// It is required that `max` != `u64::MAX`.
     ///
     /// # Examples
     ///
@@ -488,7 +490,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
     ///
-    /// It is expected that `max` != `u64::MAX`.
+    /// It is required that `max` != `u64::MAX`.
     ///
     /// # Examples
     ///
@@ -509,7 +511,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `u32` in the interval \[0, `max`\].
     ///
-    /// It is expected that `max` != `u32::MAX`.
+    /// It is required that `max` != `u32::MAX`.
     ///
     /// # Examples
     ///
@@ -530,7 +532,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `usize` in the interval \[0, `max`\].
     ///
-    /// It is expected that `max` != `usize::MAX`.
+    /// It is required that `max` != `usize::MAX`.
     ///
     /// # Examples
     ///
@@ -551,7 +553,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
     ///
-    /// It is expected that `min` < `max`.
+    /// It is required that `min` < `max`.
     #[deprecated = "use `i64_range` or `i32_range` instead"]
     #[inline]
     fn range(&mut self, min: i64, max: i64) -> i64 {
@@ -560,10 +562,10 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
     ///
-    /// It is expected that `min` < `max`.
+    /// It is required that `min` < `max`.
     #[inline]
     fn i64_range(&mut self, min: i64, max: i64) -> i64 {
-        // We've documented the expected relationship between `min` and `max`,
+        // We've documented the required relationship between `min` and `max`,
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
         min.wrapping_add(self.u64_bound(delta) as i64)
@@ -571,10 +573,10 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i32` in the interval [`min`, `max`)
     ///
-    /// It is expected that `min` < `max`.
+    /// It is required that `min` < `max`.
     #[inline]
     fn i32_range(&mut self, min: i32, max: i32) -> i32 {
-        // We've documented the expected relationship between `min` and `max`,
+        // We've documented the required relationship between `min` and `max`,
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
         min.wrapping_add(self.u32_bound(delta) as i32)
@@ -582,7 +584,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
     ///
-    /// It is expected that `min` <= `max` and `max` != `i64::MAX`.
+    /// It is required that `min` <= `max` and `max` != `i64::MAX`.
     #[deprecated = "use `i64_range_inclusive` or `i32_range_inclusive` instead"]
     #[inline]
     fn range_inclusive(&mut self, min: i64, max: i64) -> i64 {
@@ -591,7 +593,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
     ///
-    /// It is expected that `min` <= `max` and `max` != `i64::MAX`.
+    /// It is required that `min` <= `max` and `max` != `i64::MAX`.
     #[inline]
     fn i64_range_inclusive(&mut self, min: i64, max: i64) -> i64 {
         self.i64_range(min, max + 1)
@@ -599,7 +601,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `i32` in the interval \[`min`, `max`\]
     ///
-    /// It is expected that `min` <= `max` and `max` != `i32::MAX`.
+    /// It is required that `min` <= `max` and `max` != `i32::MAX`.
     #[inline]
     fn i32_range_inclusive(&mut self, min: i32, max: i32) -> i32 {
         self.i32_range(min, max + 1)
@@ -701,7 +703,7 @@ pub trait Generator: Sized {
     /// Returns two independent and normally distributed `f64` values with
     /// user-defined `mean` and `stddev`.
     ///
-    /// It is expected that both `mean` and `stddev` are finite values,
+    /// It is required that both `mean` and `stddev` are finite values,
     /// and that `stddev.abs()` != `0.0`.
     #[cfg(feature = "std")]
     #[inline]
@@ -723,7 +725,7 @@ pub trait Generator: Sized {
 
     /// Returns an exponentially distributed `f64` with user-defined `lambda`.
     ///
-    /// It is expected that `lambda` is finite and > `0.0`.
+    /// It is required that `lambda` is finite and > `0.0`.
     #[cfg(feature = "std")]
     #[inline]
     fn f64_exponential_lambda(&mut self, lambda: f64) -> f64 {
