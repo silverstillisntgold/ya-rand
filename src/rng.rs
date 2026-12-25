@@ -452,6 +452,21 @@ pub trait Generator: Sized {
     ///
     /// Using [`Generator::u64_bits`] or [`Generator::u32_bits`] when `max` happens
     /// to be a power of 2 will be significantly faster.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// // Special case: bound of 0 always returns 0.
+    /// assert!(rng.usize_bound(0) == 0);
+    /// for i in 1..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.usize_bound(i) < i);
+    ///     }
+    /// }
+    /// ```
     #[inline]
     fn usize_bound(&mut self, max: usize) -> usize {
         if cfg!(any(
@@ -638,7 +653,7 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `f64` in the interval (-1.0, 1.0).
     #[inline]
     fn f64_wide(&mut self) -> f64 {
-        // This approach is faster than using Generator::range.
+        // This approach is faster than using Generator::i64_range.
         const BITS: u32 = F64_MANT + 1;
         const OFFSET: i64 = F64_MAX_PRECISE;
         let mut x: i64;
@@ -659,7 +674,7 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `f32` in the interval (-1.0, 1.0).
     #[inline]
     fn f32_wide(&mut self) -> f32 {
-        // This approach is faster than using Generator::range.
+        // This approach is faster than using Generator::i32_range.
         const BITS: u32 = F32_MANT + 1;
         const OFFSET: i32 = F32_MAX_PRECISE;
         let mut x: i32;
