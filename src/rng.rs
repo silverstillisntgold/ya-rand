@@ -100,8 +100,8 @@ pub trait SecureGenerator: Generator {
     ///     );
     /// }
     /// ```
-    #[inline(never)]
     #[cfg(feature = "alloc")]
+    #[inline(never)]
     fn text<E: Encoder>(&mut self, len: usize) -> String {
         const BYTE_VALUES: usize = 1 << u8::BITS;
         // Force all values of the vector to be initialized to a
@@ -498,8 +498,8 @@ pub trait Generator: Sized {
     ///
     /// It is expected that both `mean` and `stddev` are finite values,
     /// and that `stddev.abs()` != `0.0`.
-    #[inline]
     #[cfg(feature = "std")]
+    #[inline]
     fn f64_normal_distribution(&mut self, mean: f64, stddev: f64) -> (f64, f64) {
         let (x, y) = self.f64_normal();
         let x_adjusted = x.mul_add(stddev, mean);
@@ -508,8 +508,8 @@ pub trait Generator: Sized {
     }
 
     /// Returns an exponentially distributed `f64` with a `lambda` of `1.0`.
-    #[inline]
     #[cfg(feature = "std")]
+    #[inline]
     fn f64_exponential(&mut self) -> f64 {
         // Using `abs` instead of negating the result of `ln` to
         // eliminate the possibility of ever returning -0.0.
@@ -519,8 +519,8 @@ pub trait Generator: Sized {
     /// Returns an exponentially distributed `f64` with user-defined `lambda`.
     ///
     /// It is expected that `lambda` is finite and > `0.0`.
-    #[inline]
     #[cfg(feature = "std")]
+    #[inline]
     fn f64_exponential_lambda(&mut self, lambda: f64) -> f64 {
         self.f64_exponential() / lambda
     }
@@ -642,8 +642,8 @@ pub trait Generator: Sized {
 
     /// Clones `slice` into a new `Vec`, calls [`Generator::shuffle`]
     /// on it, and returns the result.
-    #[inline]
     #[cfg(feature = "alloc")]
+    #[inline]
     fn shuffle_cloned<T: Clone>(&mut self, slice: &[T]) -> Vec<T> {
         let mut v = slice.to_vec();
         self.shuffle(&mut v);
