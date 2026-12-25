@@ -8,7 +8,7 @@ use crate::{
 /// This generator is very fast, high-quality, and small,
 /// but not cryptographically secure.
 ///
-/// This generator should only be used on devices which don't support 64-bit
+/// This generator should **only** be used on devices which don't support 64-bit
 /// integer math, like microcontrollers and similar embedded devices.
 ///
 /// See crate-level documentation for Romu vs. Xoshiro discussion.

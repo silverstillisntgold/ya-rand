@@ -215,18 +215,20 @@ pub type ShiroRng = Xoshiro256pp;
 
 /// The recommended way to create new PRNG instances.
 ///
+/// This should **not** be used on devices which don't support 64-bit
+/// integer math, like microcontrollers and similar embedded devices.
+///
 /// Identical to calling [`ShiroRng::new`] or [`Xoshiro256pp::new`].
-#[inline]
 pub fn new_rng() -> ShiroRng {
     ShiroRng::new()
 }
 
 /// The recommended way to create new PRNG instances for use on embedded devices.
 ///
-/// TODO: docs on this being a 'try' variant and how getrandom needs to be given a custom seeder.
+/// This should **only** be used on devices which don't support 64-bit
+/// integer math, like microcontrollers and similar embedded devices.
 ///
 /// Identical to calling [`Xoshiro128pp::try_new`].
-#[inline]
 pub fn try_new_rng_embedded() -> Result<Xoshiro128pp, GetrandomError> {
     Xoshiro128pp::try_new()
 }
@@ -234,7 +236,6 @@ pub fn try_new_rng_embedded() -> Result<Xoshiro128pp, GetrandomError> {
 /// The recommended way to create new CRNG instances.
 ///
 /// Identical to calling [`SecureRng::new`].
-#[inline]
 #[cfg(feature = "secure")]
 pub fn new_rng_secure() -> SecureRng {
     SecureRng::new()
