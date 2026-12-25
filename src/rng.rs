@@ -11,8 +11,8 @@ use {
 
 const F64_MANT: u32 = f64::MANTISSA_DIGITS;
 const F32_MANT: u32 = f32::MANTISSA_DIGITS;
-const F64_MAX_PRECISE: u64 = 1 << F64_MANT;
-const F32_MAX_PRECISE: u64 = 1 << F32_MANT;
+const F64_MAX_PRECISE: i64 = 1 << F64_MANT;
+const F32_MAX_PRECISE: i32 = 1 << F32_MANT;
 const F64_DIVISOR: f64 = F64_MAX_PRECISE as f64;
 const F32_DIVISOR: f32 = F32_MAX_PRECISE as f32;
 pub const ALPHANUMERIC: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -273,7 +273,7 @@ pub trait Generator: Sized {
 
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>`bit_count`</sup>).
     ///
-    /// The value of `bit_count` is clamped to u32.
+    /// The value of `bit_count` is clamped to 32.
     #[inline]
     fn u32_bits(&mut self, bit_count: u32) -> u32 {
         // Need to use unbounded shift to correctly handle `bit_count` == 0.
@@ -443,6 +443,9 @@ pub trait Generator: Sized {
     }
 
     /// Returns a uniformly distributed `usize` in the interval [0, `max`).
+    ///
+    /// Using [`Generator::u64_bits`] or [`Generator::u32_bits`] when `max` happens
+    /// to be a power of 2 will be significantly faster.
     #[inline]
     fn usize_bound(&mut self, max: usize) -> usize {
         if cfg!(any(
@@ -524,6 +527,19 @@ pub trait Generator: Sized {
     /// Returns a uniformly distributed `usize` in the interval \[0, `max`\].
     ///
     /// It is expected that `max` != `usize::MAX`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// for i in 0..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.usize_bound_inclusive(i) <= i);
+    ///     }
+    /// }
+    /// ```
     #[inline]
     fn usize_bound_inclusive(&mut self, max: usize) -> usize {
         self.usize_bound(max + 1)
@@ -618,7 +634,7 @@ pub trait Generator: Sized {
     fn f64_wide(&mut self) -> f64 {
         // This approach is faster than using Generator::range.
         const BITS: u32 = F64_MANT + 1;
-        const OFFSET: i64 = F64_MAX_PRECISE as i64;
+        const OFFSET: i64 = F64_MAX_PRECISE;
         let mut x: i64;
         loop {
             // Start with an interval of [0, 2^54)
@@ -639,7 +655,7 @@ pub trait Generator: Sized {
     fn f32_wide(&mut self) -> f32 {
         // This approach is faster than using Generator::range.
         const BITS: u32 = F32_MANT + 1;
-        const OFFSET: i32 = F32_MAX_PRECISE as i32;
+        const OFFSET: i32 = F32_MAX_PRECISE;
         let mut x: i32;
         loop {
             // Start with an interval of [0, 2^25)
