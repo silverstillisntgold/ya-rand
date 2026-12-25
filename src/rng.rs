@@ -138,12 +138,10 @@ pub trait SecureGenerator: Generator {
 
 /// Trait for RNGs that can be created from a user-provided seed.
 pub trait SeedableGenerator: Generator + Default {
-    /// Creates a generator from the output of an internal PRNG,
-    /// which is itself seeded from `seed`.
+    /// Creates a generator from the output of an internal PRNG, which is itself seeded from `seed`.
     ///
     /// As a rule: unless you are **absolutely certain** that you need to manually
     /// seed a generator, you don't.
-    /// Instead, use [`crate::new_rng`] when you need to create a new instance.
     ///
     /// If you have a scenario where you really do need a set seed, prefer using the
     /// `Default` implementation of the desired generator.
@@ -160,6 +158,7 @@ pub trait SeedableGenerator: Generator + Default {
     ///
     /// let result1 = rng1.u64();
     /// let result2 = rng2.u64();
+    /// // The rng's have identical state, so they should have identical output.
     /// assert!(result1 == result2);
     /// ```
     fn new_with_seed(seed: u64) -> Self;
@@ -176,6 +175,8 @@ pub trait Generator: Sized {
     ///
     /// Stick to using [`crate::new_rng`], unless you really need a generator of a
     /// different type (you probably don't), then use `new` on your desired type.
+    ///
+    /// TODO: Document best practices for embedded RNG use.
     fn try_new() -> Result<Self, crate::GetrandomError>;
 
     /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>64</sup>).
@@ -212,6 +213,8 @@ pub trait Generator: Sized {
     ///
     /// Since Windows 10 this function is infallible, thanks to modern Windows versions adopting
     /// a user-space cryptographic architecture that can't fail during runtime.
+    ///
+    /// TODO: Document best practices for embedded RNG use.
     #[inline]
     fn new() -> Self {
         Self::try_new().expect("retrieving random data from the operating system should never fail")
@@ -325,8 +328,33 @@ pub trait Generator: Sized {
     ///     }
     /// }
     /// ```
+    #[deprecated = "use `u64_bound` or `u32_bound` instead"]
     #[inline]
     fn bound(&mut self, max: u64) -> u64 {
+        self.u64_bound(max)
+    }
+
+    /// Returns a uniformly distributed `u64` in the interval [0, `max`).
+    ///
+    /// Using [`Generator::u64_bits`] when `max` happens to be a power of 2
+    /// will be significantly faster.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// // Special case: bound of 0 always returns 0.
+    /// assert!(rng.u64_bound(0) == 0);
+    /// for i in 1..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.u64_bound(i) < i);
+    ///     }
+    /// }
+    /// ```
+    #[inline]
+    fn u64_bound(&mut self, max: u64) -> u64 {
         // Lemire's nearly divisionless method: https://arxiv.org/abs/1805.10941.
         let (mut low, mut high) = self.u64().carrying_mul(max, 0);
 
@@ -360,6 +388,75 @@ pub trait Generator: Sized {
         high
     }
 
+    /// Returns a uniformly distributed `u32` in the interval [0, `max`).
+    ///
+    /// Using [`Generator::u32_bits`] when `max` happens to be a power of 2
+    /// will be significantly faster.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// // Special case: bound of 0 always returns 0.
+    /// assert!(rng.u32_bound(0) == 0);
+    /// for i in 1..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.u32_bound(i) < i);
+    ///     }
+    /// }
+    /// ```
+    #[inline]
+    fn u32_bound(&mut self, max: u32) -> u32 {
+        // Lemire's nearly divisionless method: https://arxiv.org/abs/1805.10941.
+        let (mut low, mut high) = self.u32().carrying_mul(max, 0);
+
+        if low < max {
+            // We don't necessarily care about the statistical odds of this path
+            // being hit, but we know that it should be the slow path because
+            // we're always going to be doing a division if we reach it.
+            core::hint::cold_path();
+            // The dreaded division.
+            let threshold = max.wrapping_neg() % max;
+            while low < threshold {
+                (low, high) = self.u32().carrying_mul(max, 0);
+            }
+        }
+
+        {
+            let is_valid = (max != 0 && high < max) || high == 0;
+
+            #[cfg(debug_assertions)]
+            assert!(is_valid, "BUG: assertion should be unreachable");
+
+            // SAFETY: `high` is the upper half of the 64-bit product `x * max`.
+            // If max != 0, x < 2^32 implies high < max.
+            // If max == 0, the product is zero, so high == 0.
+            #[cfg(not(debug_assertions))]
+            unsafe {
+                core::hint::assert_unchecked(is_valid);
+            }
+        }
+
+        high
+    }
+
+    /// Returns a uniformly distributed `usize` in the interval [0, `max`).
+    #[inline]
+    fn usize_bound(&mut self, max: usize) -> usize {
+        if cfg!(any(
+            target_pointer_width = "16",
+            target_pointer_width = "32"
+        )) {
+            self.u32_bound(max as u32) as usize
+        } else if cfg!(target_pointer_width = "64") {
+            self.u64_bound(max as u64) as usize
+        } else {
+            panic!("unsupported target pointer width")
+        }
+    }
+
     /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
     ///
     /// It is expected that `max` != `u64::MAX`.
@@ -376,28 +473,116 @@ pub trait Generator: Sized {
     ///     }
     /// }
     /// ```
+    #[deprecated = "use `u64_bound_inclusive` or `u32_bound_inclusive` instead"]
     #[inline]
     fn bound_inclusive(&mut self, max: u64) -> u64 {
-        self.bound(max + 1)
+        self.u64_bound_inclusive(max)
+    }
+
+    /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
+    ///
+    /// It is expected that `max` != `u64::MAX`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// for i in 0..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.u64_bound_inclusive(i) <= i);
+    ///     }
+    /// }
+    /// ```
+    #[inline]
+    fn u64_bound_inclusive(&mut self, max: u64) -> u64 {
+        self.u64_bound(max + 1)
+    }
+
+    /// Returns a uniformly distributed `u32` in the interval \[0, `max`\].
+    ///
+    /// It is expected that `max` != `u32::MAX`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ya_rand::*;
+    ///
+    /// let mut rng = new_rng();
+    /// for i in 0..=2000 {
+    ///     for _ in 0..(i * 2) {
+    ///         assert!(rng.u32_bound_inclusive(i) <= i);
+    ///     }
+    /// }
+    /// ```
+    #[inline]
+    fn u32_bound_inclusive(&mut self, max: u32) -> u32 {
+        self.u32_bound(max + 1)
+    }
+
+    /// Returns a uniformly distributed `usize` in the interval \[0, `max`\].
+    ///
+    /// It is expected that `max` != `usize::MAX`.
+    #[inline]
+    fn usize_bound_inclusive(&mut self, max: usize) -> usize {
+        self.usize_bound(max + 1)
+    }
+
+    /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
+    ///
+    /// It is expected that `min` < `max`.
+    #[deprecated = "use `i64_range` or `i32_range` instead"]
+    #[inline]
+    fn range(&mut self, min: i64, max: i64) -> i64 {
+        self.i64_range(min, max)
     }
 
     /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
     ///
     /// It is expected that `min` < `max`.
     #[inline]
-    fn range(&mut self, min: i64, max: i64) -> i64 {
+    fn i64_range(&mut self, min: i64, max: i64) -> i64 {
         // We've documented the expected relationship between `min` and `max`,
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
-        min.wrapping_add(self.bound(delta) as i64)
+        min.wrapping_add(self.u64_bound(delta) as i64)
+    }
+
+    /// Returns a uniformly distributed `i32` in the interval [`min`, `max`)
+    ///
+    /// It is expected that `min` < `max`.
+    #[inline]
+    fn i32_range(&mut self, min: i32, max: i32) -> i32 {
+        // We've documented the expected relationship between `min` and `max`,
+        // but we want to tolerate the user doing stupid shit with them.
+        let delta = max.abs_diff(min);
+        min.wrapping_add(self.u32_bound(delta) as i32)
+    }
+
+    /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
+    ///
+    /// It is expected that `min` <= `max` and `max` != `i64::MAX`.
+    #[deprecated = "use `i64_range_inclusive` or `i32_range_inclusive` instead"]
+    #[inline]
+    fn range_inclusive(&mut self, min: i64, max: i64) -> i64 {
+        self.i64_range_inclusive(min, max)
     }
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
     ///
     /// It is expected that `min` <= `max` and `max` != `i64::MAX`.
     #[inline]
-    fn range_inclusive(&mut self, min: i64, max: i64) -> i64 {
-        self.range(min, max + 1)
+    fn i64_range_inclusive(&mut self, min: i64, max: i64) -> i64 {
+        self.i64_range(min, max + 1)
+    }
+
+    /// Returns a uniformly distributed `i32` in the interval \[`min`, `max`\]
+    ///
+    /// It is expected that `min` <= `max` and `max` != `i32::MAX`.
+    #[inline]
+    fn i32_range_inclusive(&mut self, min: i32, max: i32) -> i32 {
+        self.i32_range(min, max + 1)
     }
 
     /// Returns a uniformly distributed `f64` in the interval [0.0, 1.0).
@@ -454,11 +639,11 @@ pub trait Generator: Sized {
     fn f32_wide(&mut self) -> f32 {
         // This approach is faster than using Generator::range.
         const BITS: u32 = F32_MANT + 1;
-        const OFFSET: i64 = F32_MAX_PRECISE as i64;
-        let mut x: i64;
+        const OFFSET: i32 = F32_MAX_PRECISE as i32;
+        let mut x: i32;
         loop {
             // Start with an interval of [0, 2^25)
-            x = self.u32_bits(BITS) as i64;
+            x = self.u32_bits(BITS) as i32;
             // Interval is now (0, 2^25)
             if x != 0 {
                 break;
@@ -562,7 +747,7 @@ pub trait Generator: Sized {
     {
         let mut iter = collection.into_iter();
         let max = iter.len();
-        let n = self.bound(max as u64) as usize;
+        let n = self.usize_bound(max);
         iter.nth(n)
     }
 
@@ -630,7 +815,7 @@ pub trait Generator: Sized {
     fn shuffle<T>(&mut self, slice: &mut [T]) {
         let slice_ptr = slice.as_mut_ptr();
         for i in (1..slice.len()).rev() {
-            let j = self.bound_inclusive(i as u64) as usize;
+            let j = self.usize_bound_inclusive(i);
             // SAFETY: Index 'i' will always be in bounds because it's
             // bounded by slice length; index 'j' will always be
             // in bounds because it's bounded by 'i'.
