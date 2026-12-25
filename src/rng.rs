@@ -285,6 +285,23 @@ pub trait Generator: Sized {
             .unbounded_shr(u32::BITS - bit_count.min(u32::BITS))
     }
 
+    /// Returns a uniformly distributed `usize` in the interval [0, 2<sup>`bit_count`</sup>).
+    ///
+    /// The value of `bit_count` is clamped to usize::BITS.
+    #[inline]
+    fn usize_bits(&mut self, bit_count: u32) -> usize {
+        if cfg!(any(
+            target_pointer_width = "16",
+            target_pointer_width = "32"
+        )) {
+            self.u32_bits(bit_count) as usize
+        } else if cfg!(target_pointer_width = "64") {
+            self.u64_bits(bit_count) as usize
+        } else {
+            panic!("unsupported target pointer width")
+        }
+    }
+
     /// A simple coinflip, returning a `bool` that has a 50% chance of being true.
     ///
     /// # Examples
