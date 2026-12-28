@@ -30,6 +30,7 @@ pub trait SecureGenerator: Generator {
     /// let mut rng = new_rng_secure();
     /// let mut data = [0; 1738];
     /// rng.fill_bytes(&mut data);
+    ///
     /// assert!(data.into_iter().any(|v| v != 0));
     /// ```
     fn fill_bytes(&mut self, dst: &mut [u8]);
@@ -49,6 +50,7 @@ pub trait SecureGenerator: Generator {
     /// let mut data = [0_u64; 69];
     /// // SAFETY: `data` is just a collection of bytes, and it has been fully initialized.
     /// unsafe { rng.fill_raw(&mut data) };
+    ///
     /// assert!(data.into_iter().any(|v| v != 0));
     /// ```
     ///
@@ -90,9 +92,11 @@ pub trait SecureGenerator: Generator {
     /// const LEN: usize = 420;
     /// let mut rng = new_rng_secure();
     /// let hex_string = rng.text::<Base16>(LEN);
+    ///
     /// assert!(hex_string.len() == LEN);
     /// assert!(hex_string.bytes().count() == LEN);
     /// assert!(hex_string.chars().count() == LEN);
+    ///
     /// for c in hex_string.bytes() {
     ///     assert!(
     ///         (b'0' <= c && c <= b'9') ||
@@ -157,10 +161,12 @@ pub trait SeedableGenerator: Generator + Default {
     /// let mut rng1 = ShiroRng::new_with_seed(0);
     /// // Default initialization is just a shortcut for explicitly seeding with 0.
     /// let mut rng2 = ShiroRng::default();
+    ///
     /// assert!(rng1 == rng2);
     ///
     /// let result1 = rng1.u64();
     /// let result2 = rng2.u64();
+    ///
     /// // The rng's have identical state, so they should have identical output.
     /// assert!(result1 == result2);
     /// ```
@@ -201,6 +207,7 @@ pub trait Generator: Sized {
     /// let mut rng2 = ShiroRng::new();
     /// // Even more explicit
     /// let mut rng3 = Xoshiro256pp::new();
+    ///
     /// // Since these are all created using OS entropy, the odds of
     /// // their initial states colliding is vanishingly small.
     /// assert!(rng1 != rng2);
