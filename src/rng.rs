@@ -325,6 +325,7 @@ pub trait Generator: Sized {
     /// let mut rng = new_rng();
     /// let mut yes: u64 = 0;
     /// let mut no: u64 = 0;
+    ///
     /// for _ in 0..ITERATIONS {
     ///     if rng.bool() {
     ///         yes += 1;
@@ -332,8 +333,10 @@ pub trait Generator: Sized {
     ///         no += 1;
     ///     }
     /// }
+    ///
     /// // We expect the difference to be within ~5%.
     /// let THRESHOLD: u64 = ITERATIONS / 20;
+    ///
     /// assert!(yes.abs_diff(no) <= THRESHOLD);
     /// ```
     #[inline]
@@ -353,8 +356,10 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.bound(0) == 0);
+    ///
     /// for i in 1..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.bound(i) < i);
@@ -378,8 +383,10 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.u64_bound(0) == 0);
+    ///
     /// for i in 1..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.u64_bound(i) < i);
@@ -433,8 +440,10 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.u32_bound(0) == 0);
+    ///
     /// for i in 1..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.u32_bound(i) < i);
@@ -488,8 +497,10 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.usize_bound(0) == 0);
+    ///
     /// for i in 1..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.usize_bound(i) < i);
@@ -520,6 +531,7 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.bound_inclusive(i) <= i);
@@ -542,6 +554,7 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.u64_bound_inclusive(i) <= i);
@@ -563,6 +576,7 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.u32_bound_inclusive(i) <= i);
@@ -584,6 +598,7 @@ pub trait Generator: Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = new_rng();
+    ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
     ///         assert!(rng.usize_bound_inclusive(i) <= i);
@@ -791,6 +806,7 @@ pub trait Generator: Sized {
     /// for i in 0..SIZE {
     ///     v[i] = i;
     /// }
+    ///
     /// let (top, bottom) = v.split_at(v.len() / 2);
     ///
     /// // Sanity check.
@@ -872,9 +888,11 @@ pub trait Generator: Sized {
     /// for i in 0..data.len() {
     ///     data[i] = i;
     /// }
+    ///
     /// assert!(data.is_sorted() == true);
     ///
     /// rng.shuffle(&mut data);
+    ///
     /// assert!(data.is_sorted() == false);
     /// ```
     #[inline(never)]
