@@ -301,6 +301,11 @@ pub trait Generator: Sized {
             target_pointer_width = "16",
             target_pointer_width = "32"
         )) {
+            // Don't have a native `u16_bits`, so this is needed to act
+            // as an additional gate on the value of `bit_count`.
+            #[cfg(target_pointer_width = "16")]
+            let bit_count = bit_count.min(usize::BITS);
+
             self.u32_bits(bit_count) as usize
         } else if cfg!(target_pointer_width = "64") {
             self.u64_bits(bit_count) as usize
