@@ -59,7 +59,7 @@ pub fn state_from_entropy<const SIZE: usize>() -> Result<[u64; SIZE], crate::Get
             return Ok(state);
         }
 
-        // Odds of hitting this path are less than 2^-128 for all PRNGs.
+        // Odds of hitting this path are less than 2^-64 for all PRNGs.
         core::hint::cold_path();
     }
 }
