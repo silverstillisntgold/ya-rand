@@ -19,6 +19,8 @@ pub struct RomuTrio {
     state: [u64; 3],
 }
 
+impl crate::private::Sealed for RomuTrio {}
+
 impl Default for RomuTrio {
     fn default() -> Self {
         Self::new_with_seed(0)

@@ -210,6 +210,12 @@ mod xoshiro128pp;
 mod xoshiro256pp;
 mod xoshiro512pp;
 
+#[doc(hidden)]
+mod private {
+    #[doc(hidden)]
+    pub trait Sealed {}
+}
+
 /// The recommended random number generator for all non-cryptographic purposes.
 pub type ShiroRng = Xoshiro256pp;
 

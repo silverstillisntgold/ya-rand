@@ -174,7 +174,7 @@ pub trait SeedableGenerator: Generator + Default {
 }
 
 /// Base trait that all RNGs must implement.
-pub trait Generator: Sized {
+pub trait Generator: crate::private::Sealed + Sized {
     /// Creates a generator using randomness provided by the OS.
     ///
     /// Unlike [`Generator::new`], which will panic on failure, `try_new`

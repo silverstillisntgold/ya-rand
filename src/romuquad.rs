@@ -19,6 +19,8 @@ pub struct RomuQuad {
     state: [u64; 4],
 }
 
+impl crate::private::Sealed for RomuQuad {}
+
 impl Default for RomuQuad {
     fn default() -> Self {
         Self::new_with_seed(0)

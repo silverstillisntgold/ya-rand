@@ -19,6 +19,8 @@ pub struct Xoshiro256pp {
     state: [u64; 4],
 }
 
+impl crate::private::Sealed for Xoshiro256pp {}
+
 impl Default for Xoshiro256pp {
     fn default() -> Self {
         Self::new_with_seed(0)
