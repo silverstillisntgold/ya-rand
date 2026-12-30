@@ -41,11 +41,14 @@ pub fn state_from_entropy<const SIZE: usize>() -> Result<[u64; SIZE], crate::Get
         assert!(SIZE > 1);
     }
 
+    // 3 feels like too little and 5 feels like too many.
+    const MAX_TRIES: usize = 4;
+
     let mut state = [0; _];
 
     // This function is used for non-secure backends, which all explicitly state
     // they are sensitive to initial seeds with shitty Hamming weights.
-    loop {
+    for _ in 0..MAX_TRIES {
         // SAFETY: I'm over here strokin' my dick I got lotion on my dick right now.
         getrandom::fill(unsafe { as_bytes_mut(&mut state) })?;
 
@@ -62,4 +65,6 @@ pub fn state_from_entropy<const SIZE: usize>() -> Result<[u64; SIZE], crate::Get
         // Odds of hitting this path are less than 2^-64 for all PRNGs.
         core::hint::cold_path();
     }
+
+    Err(crate::GetrandomError::new_custom(u16::MAX))
 }
