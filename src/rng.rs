@@ -230,20 +230,6 @@ pub trait Generator: crate::private::Sealed + Sized {
         Self::try_new().expect("retrieving random data from the operating system should never fail")
     }
 
-    /// Returns a uniformly distributed `usize` in the interval \[0, `usize::MAX`\].
-    #[inline]
-    fn usize(&mut self) -> usize {
-        if cfg!(target_pointer_width = "16") {
-            self.u16() as usize
-        } else if cfg!(target_pointer_width = "32") {
-            self.u32() as usize
-        } else if cfg!(target_pointer_width = "64") {
-            self.u64() as usize
-        } else {
-            panic!("unsupported target pointer width")
-        }
-    }
-
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>32</sup>).
     #[inline]
     fn u32(&mut self) -> u32 {
@@ -290,28 +276,6 @@ pub trait Generator: crate::private::Sealed + Sized {
         // Need to use unbounded shift to correctly handle `bit_count` == 0.
         self.u32()
             .unbounded_shr(u32::BITS - bit_count.min(u32::BITS))
-    }
-
-    /// Returns a uniformly distributed `usize` in the interval [0, 2<sup>`bit_count`</sup>).
-    ///
-    /// The value of `bit_count` is clamped to usize::BITS.
-    #[inline]
-    fn usize_bits(&mut self, bit_count: u32) -> usize {
-        if cfg!(any(
-            target_pointer_width = "16",
-            target_pointer_width = "32"
-        )) {
-            // Don't have a native `u16_bits`, so this is needed to act
-            // as an additional gate on the value of `bit_count`.
-            #[cfg(target_pointer_width = "16")]
-            let bit_count = bit_count.min(usize::BITS);
-
-            self.u32_bits(bit_count) as usize
-        } else if cfg!(target_pointer_width = "64") {
-            self.u64_bits(bit_count) as usize
-        } else {
-            panic!("unsupported target pointer width")
-        }
     }
 
     /// A simple coinflip, returning a `bool` that has a 50% chance of being true.
@@ -486,41 +450,6 @@ pub trait Generator: crate::private::Sealed + Sized {
         high
     }
 
-    /// Returns a uniformly distributed `usize` in the interval [0, `max`).
-    ///
-    /// Using [`Generator::u64_bits`] or [`Generator::u32_bits`] when `max` happens
-    /// to be a power of 2 will be significantly faster.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ya_rand::*;
-    ///
-    /// let mut rng = new_rng();
-    ///
-    /// // Special case: bound of 0 always returns 0.
-    /// assert!(rng.usize_bound(0) == 0);
-    ///
-    /// for i in 1..=2000 {
-    ///     for _ in 0..(i * 2) {
-    ///         assert!(rng.usize_bound(i) < i);
-    ///     }
-    /// }
-    /// ```
-    #[inline]
-    fn usize_bound(&mut self, max: usize) -> usize {
-        if cfg!(any(
-            target_pointer_width = "16",
-            target_pointer_width = "32"
-        )) {
-            self.u32_bound(max as u32) as usize
-        } else if cfg!(target_pointer_width = "64") {
-            self.u64_bound(max as u64) as usize
-        } else {
-            panic!("unsupported target pointer width")
-        }
-    }
-
     /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
     ///
     /// It is required that `max` != `u64::MAX`.
@@ -586,28 +515,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     #[inline]
     fn u32_bound_inclusive(&mut self, max: u32) -> u32 {
         self.u32_bound(max + 1)
-    }
-
-    /// Returns a uniformly distributed `usize` in the interval \[0, `max`\].
-    ///
-    /// It is required that `max` != `usize::MAX`.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ya_rand::*;
-    ///
-    /// let mut rng = new_rng();
-    ///
-    /// for i in 0..=2000 {
-    ///     for _ in 0..(i * 2) {
-    ///         assert!(rng.usize_bound_inclusive(i) <= i);
-    ///     }
-    /// }
-    /// ```
-    #[inline]
-    fn usize_bound_inclusive(&mut self, max: usize) -> usize {
-        self.usize_bound(max + 1)
     }
 
     /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
@@ -829,7 +736,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     {
         let mut iter = collection.into_iter();
         let max = iter.len();
-        let n = self.usize_bound(max);
+        let n = self.u64_bound(max as u64) as usize;
         iter.nth(n)
     }
 
@@ -899,7 +806,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     fn shuffle<T>(&mut self, slice: &mut [T]) {
         let slice_ptr = slice.as_mut_ptr();
         for i in (1..slice.len()).rev() {
-            let j = self.usize_bound_inclusive(i);
+            let j = self.u64_bound_inclusive(i as u64) as usize;
             // SAFETY: Index 'i' will always be in bounds because it's
             // bounded by slice length; index 'j' will always be
             // in bounds because it's bounded by 'i'.
