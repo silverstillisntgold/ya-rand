@@ -804,14 +804,34 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline(never)]
     fn shuffle<T>(&mut self, slice: &mut [T]) {
+        // Calling this method with ZST's is a no-op.
+        if size_of::<T>() == 0 {
+            return;
+        }
+
         let slice_ptr = slice.as_mut_ptr();
-        for i in (1..slice.len()).rev() {
-            let j = self.u64_bound_inclusive(i as u64) as usize;
-            // SAFETY: Index 'i' will always be in bounds because it's
-            // bounded by slice length; index 'j' will always be
-            // in bounds because it's bounded by 'i'.
-            unsafe {
-                ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
+
+        // With this approach we should get DCE on the `else` branch on 32-bit targets.
+        if u32::try_from(slice.len()).is_ok() {
+            for i in (1..slice.len()).rev() {
+                let j = self.u32_bound_inclusive(i as u32) as usize;
+                // SAFETY: Index 'i' will always be in bounds because it's
+                // bounded by slice length; index 'j' will always be
+                // in bounds because it's bounded by 'i'.
+                // The `Generator` trait is sealed, so we know the user can't
+                // override any internal details and do some stupid shit that
+                // would cause this operation to become an OOB problem.
+                unsafe {
+                    ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
+                }
+            }
+        } else {
+            for i in (1..slice.len()).rev() {
+                let j = self.u64_bound_inclusive(i as u64) as usize;
+                // SAFETY: Same as above.
+                unsafe {
+                    ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
+                }
             }
         }
     }
