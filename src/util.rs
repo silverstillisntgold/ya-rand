@@ -43,7 +43,7 @@ pub fn state_from_entropy<const SIZE: usize>() -> Result<[u64; SIZE], crate::Get
         assert!(SIZE > 1);
     }
 
-    // 3 feels like too little and 5 feels like too many.
+    // 3 feels like too few and 5 feels like too many.
     const MAX_TRIES: usize = 4;
 
     let mut state = [0; _];
