@@ -653,6 +653,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// // `random_item` from the top half.
     /// assert!(bottom.contains(random_item) == false);
     /// ```
+    #[inline]
     fn choose<C>(&mut self, collection: C) -> Option<C::Item>
     where
         C: IntoIterator,
@@ -660,11 +661,14 @@ pub trait Generator: crate::private::Sealed + Sized {
     {
         let mut iter = collection.into_iter();
         let max = iter.len();
-        let n = if u32::try_from(max).is_ok() {
+
+        // Correct branch should be chosen at compile time.
+        let n = if usize::BITS <= u32::BITS {
             self.u32_bound(max as u32) as usize
         } else {
             self.u64_bound(max as u64) as usize
         };
+
         iter.nth(n)
     }
 
@@ -741,8 +745,8 @@ pub trait Generator: crate::private::Sealed + Sized {
         let len = slice.len();
         let slice_ptr = slice.as_mut_ptr();
 
-        // This approach should trigger dead code elimination when compiling for 32-bit targets.
-        if u32::try_from(len).is_ok() {
+        // Correct branch should be chosen at compile time.
+        if usize::BITS <= u32::BITS {
             for i in (1..len).rev() {
                 let j = self.u32_bound_inclusive(i as u32) as usize;
                 // SAFETY: Index 'i' will always be in bounds because it's
