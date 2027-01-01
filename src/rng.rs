@@ -809,11 +809,13 @@ pub trait Generator: crate::private::Sealed + Sized {
             return;
         }
 
+        // Cache the slice's length **before** we acquire a mutable pointer.
+        let len = slice.len();
         let slice_ptr = slice.as_mut_ptr();
 
-        // With this approach we should get DCE on the `else` branch on 32-bit targets.
-        if u32::try_from(slice.len()).is_ok() {
-            for i in (1..slice.len()).rev() {
+        // This approach should trigger dead code elimination when compiling for 32-bit targets.
+        if u32::try_from(len).is_ok() {
+            for i in (1..len).rev() {
                 let j = self.u32_bound_inclusive(i as u32) as usize;
                 // SAFETY: Index 'i' will always be in bounds because it's
                 // bounded by slice length; index 'j' will always be
@@ -826,7 +828,7 @@ pub trait Generator: crate::private::Sealed + Sized {
                 }
             }
         } else {
-            for i in (1..slice.len()).rev() {
+            for i in (1..len).rev() {
                 let j = self.u64_bound_inclusive(i as u64) as usize;
                 // SAFETY: Same as above.
                 unsafe {
