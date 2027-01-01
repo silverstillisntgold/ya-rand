@@ -57,6 +57,8 @@ pub trait SecureGenerator: Generator {
     /// # Safety
     ///
     /// `T` must be valid as nothing more than a collection of bytes.
+    /// It must contain no padding, any of it's possible bit patterns must be
+    /// valid, and all members of `dst` must be fully initialized.
     #[inline]
     unsafe fn fill_raw<T>(&mut self, dst: &mut [T]) {
         // SAFETY: The caller has promised not to be a fucking dumbass.

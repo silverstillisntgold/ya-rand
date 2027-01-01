@@ -74,7 +74,7 @@ impl Generator for Xoshiro128pp {
 }
 
 fn u64x2_to_u32x4(state: [u64; 2]) -> [u32; 4] {
-    // Prefer this kind of solution over a transmute since we
+    // Prefer this kind of solution over a transmute to
     // avoid potential endianess inconsistency issues.
     let high0 = (state[0] >> u32::BITS) as u32;
     let low0 = state[0] as u32;

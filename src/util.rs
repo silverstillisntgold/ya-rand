@@ -4,6 +4,8 @@
 /// # Safety
 ///
 /// `T` must be valid as nothing more than a collection of bytes.
+/// It must contain no padding, any of it's possible bit patterns must be
+/// valid, and all members of `slice` must be fully initialized.
 #[inline]
 pub unsafe fn as_bytes_mut<T>(slice: &mut [T]) -> &mut [u8] {
     unsafe {
