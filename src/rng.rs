@@ -1,12 +1,6 @@
 use crate::util;
 use core::ptr;
 
-#[cfg(all(feature = "alloc", feature = "secure"))]
-use {
-    crate::encoding::Encoder,
-    alloc::{string::String, vec},
-};
-
 const F64_MANT: u32 = f64::MANTISSA_DIGITS;
 const F32_MANT: u32 = f32::MANTISSA_DIGITS;
 const F64_MAX_PRECISE: i64 = 1 << F64_MANT;
@@ -106,14 +100,14 @@ pub trait SecureGenerator: Generator {
     /// ```
     #[cfg(feature = "alloc")]
     #[inline(never)]
-    fn text<E: Encoder>(&mut self, len: usize) -> String {
+    fn text<E: crate::encoding::Encoder>(&mut self, len: usize) -> alloc::string::String {
         const BYTE_VALUES: usize = 1 << u8::BITS;
 
         // Force all values of the vector to be initialized to a
         // non-zero value. This guarantees all the allocated memory
         // will be page-faulted and can massively improve performance
         // when encoding long strings.
-        let mut bytes = vec![u8::MAX; len.max(E::MIN_LEN)];
+        let mut bytes = alloc::vec![u8::MAX; len.max(E::MIN_LEN)];
 
         if BYTE_VALUES.is_multiple_of(E::CHARSET.len()) {
             // Directly map each random u8 to a character in the set.
@@ -139,7 +133,7 @@ pub trait SecureGenerator: Generator {
         // SAFETY: All provided encoders only use ascii values, and
         // custom `Encoder` implementations agree to do the same when
         // implementing the trait.
-        unsafe { String::from_utf8_unchecked(bytes) }
+        unsafe { alloc::string::String::from_utf8_unchecked(bytes) }
     }
 }
 
@@ -296,7 +290,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline]
     fn bool(&mut self) -> bool {
-        // Compiles to a single "shr 63" instruction.
+        // Generally should compile to a single instruction.
         self.u32_bits(1) == 1
     }
 
@@ -482,7 +476,7 @@ pub trait Generator: crate::private::Sealed + Sized {
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
     ///
-    /// It is required that `min` <= `max` and `max` != `i64::MAX`.
+    /// It is required that `min` <= `max` and `max` != [`i64::MAX`].
     #[inline]
     fn i64_range_inclusive(&mut self, min: i64, max: i64) -> i64 {
         self.i64_range(min, max + 1)
@@ -490,7 +484,7 @@ pub trait Generator: crate::private::Sealed + Sized {
 
     /// Returns a uniformly distributed `i32` in the interval \[`min`, `max`\]
     ///
-    /// It is required that `min` <= `max` and `max` != `i32::MAX`.
+    /// It is required that `min` <= `max` and `max` != [`i32::MAX`].
     #[inline]
     fn i32_range_inclusive(&mut self, min: i32, max: i32) -> i32 {
         self.i32_range(min, max + 1)
