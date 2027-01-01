@@ -37,6 +37,11 @@ impl Buffer {
 /// On embedded devices this generator will be **very** slow. If you need cryptographic security
 /// in such an environment then I recommend testing the performance against the TRNG peripheral
 /// of your MCU to determine which is more performant for your use case.
+///
+/// # **WARNING**
+///
+/// DON'T YOU DARE FORK A PROCESS TO CLONE A [`SecureRng`] INSTANCE!!
+/// ALWAYS MAKE A NEW INSTANCE FOR EACH FORK OR THREAD!!
 pub struct SecureRng {
     buffer: Buffer,
     rng: ChaCha,
