@@ -5,6 +5,7 @@ use core::fmt;
 /// ChaCha with 10 rounds, a 64-bit counter, and a 64-bit nonce.
 type ChaCha = ChaChaDjb<10>;
 
+#[repr(C)]
 union Buffer {
     u8: [u8; BATCH_BYTES],
     u64: [u64; BATCH_BYTES / size_of::<u64>()],
