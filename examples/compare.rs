@@ -22,7 +22,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.next_u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -31,7 +31,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.u64(..);
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -40,7 +40,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -49,7 +49,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -58,7 +58,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.next_u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -67,7 +67,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rng.rand_u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -75,7 +75,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = rand::random::<u64>();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -83,7 +83,7 @@ fn main() {
         v.iter_mut().for_each(|v| {
             *v = fastrand::u64(..);
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -91,7 +91,7 @@ fn main() {
         v.par_iter_mut().for_each_init(ShiroRng::new, |rng, v| {
             *v = rng.u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -99,7 +99,7 @@ fn main() {
         v.par_iter_mut().for_each_init(SecureRng::new, |rng, v| {
             *v = rng.u64();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -107,7 +107,7 @@ fn main() {
         v.par_iter_mut().for_each(|v| {
             *v = rand::random::<u64>();
         });
-        black_box(v);
+        black_box(&v);
     });
 
     let mut v = new_vec();
@@ -115,7 +115,7 @@ fn main() {
         v.par_iter_mut().for_each(|v| {
             *v = fastrand::u64(..);
         });
-        black_box(v);
+        black_box(&v);
     });
 
     println!(
@@ -163,7 +163,7 @@ fn new_vec() -> Vec<u64> {
 }
 
 #[inline(never)]
-fn time_in_nanos<F: FnOnce()>(op: F) -> f64 {
+fn time_in_nanos<F: FnMut()>(mut op: F) -> f64 {
     let start = Instant::now();
     op();
     let delta = start.elapsed().as_secs_f64();
