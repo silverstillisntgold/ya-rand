@@ -1,8 +1,6 @@
 use crate::util;
 use core::ptr;
 
-#[cfg(feature = "alloc")]
-use alloc::vec::Vec;
 #[cfg(all(feature = "alloc", feature = "secure"))]
 use {
     crate::encoding::Encoder,
@@ -763,15 +761,5 @@ pub trait Generator: crate::private::Sealed + Sized {
                 ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
             }
         }
-    }
-
-    /// Clones `slice` into a new `Vec`, calls [`Generator::shuffle`]
-    /// on it, and returns the result.
-    #[cfg(feature = "alloc")]
-    #[inline]
-    fn shuffle_cloned<T: Clone>(&mut self, slice: &[T]) -> Vec<T> {
-        let mut v = slice.to_vec();
-        self.shuffle(&mut v);
-        v
     }
 }
