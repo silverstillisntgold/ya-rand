@@ -1,15 +1,15 @@
 /*!
 # YA-Rand: Yet Another Rand
 
-Simple and fast pseudo/crypto random number generation.
+Simple and fast pseudo and cryptographic random number generation.
 
 ## Performance considerations
 
-The backing CRNG uses compile-time dispatch, so you'll only get the fastest implementation available to the
-machine if rust knows what kind of machine to compile for.
+The backing cryptographic RNG uses compile-time dispatch, so you'll only get the fastest
+implementation available to the machine if rust knows what kind of machine to compile for.
 
 Your best bet is to configure your global .cargo/config.toml with `rustflags = ["-C", "target-cpu=native"]`
-beneath the `[build]` directive.
+beneath the `[target.<your target triple here>]` directive.
 
 If you know the [x86 feature level] of the processor that will be executing your binaries,
 it maybe be better to instead configure this directive at the crate level.
@@ -24,7 +24,7 @@ loop iterations. But if you're doing some crazy black magic numerical sorcery, i
 has something you can use to complete your spell. Don't be afraid to go there if you need to.
 
 Other crates, like [`fastrand`], [`tinyrand`], or [`oorandom`], fall somewhere between "I'm not sure I trust
-the backing RNG" (state size is too small or algorithm is iffy) and "this API is literally just
+the backing RNG" (state size is too small or the underlying algorithm is mid) and "this API is literally just
 `rand` but far less powerful". I wanted something easy to use, but also fast and statistically robust.
 
 So here we are.
@@ -36,21 +36,25 @@ So here we are.
 
 ## Usage
 
-For your convenience, [`getrandom::Error`] is re-exported as [`GetrandomError`] at the crate root.
-This allows you to avoid having an explicit `getrandom` dependency.
+For your convenience, [`getrandom::Error`] is re-exported as `GetrandomError` at the crate root,
+so you shouldn't need to have an explicit [`getrandom`] dependency.
 
-Import the contents of the library and use [`new_rng`] to create new RNGs wherever
+Import the contents of the library and use [`ShiroRng::new`] to create new RNGs wherever
 you need them. Then call whatever method you require on those instances. All methods available
 are directly accessible through any generator instance via the dot operator, and are named
 in a way that should make it easy to quickly identify what you need. See below for a few examples.
 
-If you need cryptographic security, [`new_rng_secure`] will provide you with a [`SecureRng`] instance,
-suitable for use in secure contexts.
+If you need cryptographic security, [`SecureRng::new`] will provide you with a [`SecureRng`] instance,
+which is suitable for use in secure contexts.
 
 "How do I access the thread-local RNG?" There isn't one, and unless Rust improves the performance and
 ergonomics of the TLS implementation, there probably won't ever be. Create a local instance when and
 where you need one and use it while you need it. If you need an RNG to stick around for a while, passing
-it between functions or storing it in structs is a perfectly valid solution.
+it between functions or storing it in structs is a perfectly valid solution. If you're going to be generating
+an absurd amount of random numbers up front for later retrieval, look into the `compare.rs` example and see
+how I use `for_each_init` from [`rayon`]. It's far faster than using the TLS variants provided by other crates.
+
+[`rayon`]: https://crates.io/crates/rayon
 
 ```
 use ya_rand::*;
@@ -80,20 +84,29 @@ assert!(0.0 <= val && val < 1.0);
 let digit = rng.ascii_digit();
 assert!(digit.is_ascii_digit());
 
-// Seeds a CRNG instance with OS entropy.
-let mut secure_rng = SecureRng::new();
+// Only available when the correct feature is enabled.
+#[cfg(feature = "secure")]
+{
+    // Seeds a CRNG instance with OS entropy.
+    let mut secure_rng = SecureRng::new();
 
-// We still have access to all the same methods...
-let val = secure_rng.f64();
-assert!(0.0 <= val && val < 1.0);
+    // We still have access to all the same methods...
+    let val = secure_rng.f64();
+    assert!(0.0 <= val && val < 1.0);
 
-// ...but since the CRNG is secure, we also get some nice extras.
-// Here, we generate a string of random hexidecimal
-// characters (base 16), with the shortest length guaranteed
-// to be secure.
-use ya_rand::encoding::*;
-let s = secure_rng.text::<Base16>(Base16::MIN_LEN);
-assert!(s.len() == Base16::MIN_LEN);
+    // More feature requirements.
+    #[cfg(feature = "alloc")]
+    {
+        use ya_rand::encoding::{Base16, Encoder};
+
+        // ...but since the CRNG is secure, we also get some nice extras.
+        // Here, we generate a string of random hexidecimal
+        // characters (base 16), with the shortest length guaranteed
+        // to be secure.
+        let s = secure_rng.text::<Base16>(Base16::MIN_LEN);
+        assert!(s.len() == Base16::MIN_LEN);
+    }
+}
 ```
 
 ## Features
@@ -101,16 +114,18 @@ assert!(s.len() == Base16::MIN_LEN);
 - **std**: Enabled by default, but can be disabled for use in `no_std` environments. Enables normal/exponential
   distributions, error type conversions for getrandom, and the **alloc** feature.
 - **alloc**: Enabled by default. Normally enabled through **std**, but can be enabled on it's own for use in
-  `no_std` environments which provide allocation primitives. Enables random generation of secure
+  `no_std` environments that provide allocation primitives. Enables random generation of secure
   `String` values when using [`SecureRng`].
 - **secure**: Enabled by default. Provides [`SecureRng`], which implements [SecureGenerator]. The backing generator
   is ChaCha with 10 rounds and a 64-bit counter.
-- **inline**: Marks all [`Generator::u64`] implementations with `#[inline]`. Should generally increase
-  runtime performance at the cost of binary size and compile time.
-  You'll have to test your specific use case to determine if this feature is worth it for you;
-  all the RNGs provided tend to be plenty fast without additional inlining.
+- **inline**: Marks all [`Generator::u64`] implementations with `#[inline]`. Also inlines [`Generator::u32`]
+  for [`Xoshiro128pp`]. Should generally increase runtime performance at the cost of binary size and compile time.
+  You'll have to test your specific use case to determine if this feature is worth it for you; all the RNGs provided
+  tend to be plenty fast without additional inlining.
 
-## Details
+## Generator Details
+
+Your default choice should always be [`ShiroRng`], but there are other generators provided if you're feeling devious.
 
 This crate primarily uses the [xoshiro] family for pseudo-random number generators. These generators are
 very fast, of [very high statistical quality], and small. They aren't cryptographically secure,
@@ -118,14 +133,16 @@ but most users don't need their RNG to be secure, they just need it to be random
 generator is xoshiro256++, which should provide a large enough period for most users. The xoshiro512++
 generator is also provided in case you need a longer period (or you like larger numbers).
 
+There is also xoshiro128++, which is provided for instances where the hardware doesn't support 64-bit interger
+operations, such as embedded microprocessors. It's the recommended default for such devices.
+
 [xoshiro]: https://prng.di.unimi.it/
 [very high statistical quality]: https://vigna.di.unimi.it/ftp/papers/ScrambledLinear.pdf
 
-Since version 2.0, [`RomuTrio`] and [`RomuQuad`] from the [romurand] family are also provided. These are
-non-linear generators which can be ever-so-slightly faster than the xoshiro generators, particularly when
-the `inline` feature is enabled. But in practice this difference likely won't be measurable. Unless you're
-especially fond of the statistical properties of the romurand generators, this crates default generator
-should be more than enough.
+Since version 2.0, [`RomuTrio`] and [`RomuQuad`] from the [romurand] family are also provided. These are non-linear
+generators which can be ever-so-slightly faster than the xoshiro generators, particularly when the `inline`
+feature is enabled. This comes at the cost of being ever-so-slightly less statistically robust than the xoshiro
+generators. Is this worth it? It probably doesn't matter either way, but you're free to choose for yourself.
 
 [romurand]: https://romu-random.org/
 
@@ -137,8 +154,11 @@ This approach is unbiased and quite fast, but for very large bounds performance 
 since the algorithm may need to sample the underlying RNG multiple times to get an unbiased result.
 But this is just a byproduct of how the underlying algorithm works, and isn't something you should ever be
 worried about when using the aforementioned methods, since these resamples are few and far between.
-If your bound happens to be a power of 2, always use [`Generator::bits`], since it's nothing more
-than a bit-shift of the original `u64` provided by the RNG, and will always be as fast as possible.
+If your bound happens to be a power of 2, always use [`Generator::u32_bits`] or [`Generator::u64_bits`], since
+they're nothing more than a bit-shift of the original value provided by the RNG, and will always be as fast as possible.
+
+*([`Xoshiro128pp`] produces u32's, and u32 methods should generally be preferred when using it. It can still produce
+u64's, it'll just be slower, particularly on the 32-bit hardware it's most likely to be running on.)
 
 Floating point values (besides the normal and exponential distributions) are uniformly distributed,
 with all the possible outputs being equidistant within the given interval. They are **not** maximally dense;
@@ -149,7 +169,7 @@ Exponential variates are generated using [this approach].
 
 [Lemire's method]: https://arxiv.org/abs/1805.10941
 [Lemire]: https://lemire.me/blog/2017/02/28/how-many-floating-point-numbers-are-in-the-interval-01/
-[Vigna]: https://prng.di.unimi.it/#remarks
+[Vigna]: https://prng.di.unimi.it/#id-fp
 [Marsaglia polar method]: https://en.wikipedia.org/wiki/Marsaglia_polar_method
 [this approach]: https://en.wikipedia.org/wiki/Exponential_distribution#Random_variate_generation
 
