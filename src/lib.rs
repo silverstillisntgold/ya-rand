@@ -114,8 +114,8 @@ assert!(digit.is_ascii_digit());
 - **std**: Enabled by default, but can be disabled for use in `no_std` environments. Enables normal/exponential
   distributions, error type conversions for getrandom, and the **alloc** feature.
 - **alloc**: Enabled by default. Normally enabled through **std**, but can be enabled on its own for use in
-  `no_std` environments that provide allocation primitives. Enables random generation of secure
-  `String` values when using [`SecureRng`].
+  `no_std` environments that provide allocation primitives. Enables random generation of secure `String` values
+  when using [`SecureRng`].
 - **secure**: Enabled by default. Provides [`SecureRng`], which implements [SecureGenerator]. The backing generator
   is ChaCha with 10 rounds and a 64-bit counter.
 - **inline**: Marks all [`Generator::u64`] implementations with `#[inline]`. Also inlines [`Generator::u32`]
@@ -123,7 +123,7 @@ assert!(digit.is_ascii_digit());
   You'll have to test your specific use case to determine if this feature is worth it for you; all the RNGs provided
   tend to be plenty fast without additional inlining.
 
-## Generator Details
+## Generators
 
 Your default choice should always be [`ShiroRng`], but there are other generators provided if you're feeling devious.
 
@@ -146,16 +146,16 @@ generators. Is this worth it? It probably doesn't matter either way, but you're 
 
 [romurand]: https://romu-random.org/
 
-All generators produce a uniformly distributed u64 on each call, and the various methods used for transforming
+All generators produce a uniformly distributed u64* on each call, and the various methods used for transforming
 those outputs into more usable forms are all high-quality and well-documented. Placing an upper bound
 on these values uses [Lemire's method]. Both inclusive bounding and range-based bounding are applications
 of this method, with a few intermediary steps to adjust the bound and apply shifts as needed.
 This approach is unbiased and quite fast, but for very large bounds performance might degrade slightly,
 since the algorithm may need to sample the underlying RNG multiple times to get an unbiased result.
-But this is just a byproduct of how the underlying algorithm works, and isn't something you should ever be
-worried about when using the aforementioned methods, since these resamples are few and far between.
-If your bound happens to be a power of 2, always use [`Generator::u32_bits`] or [`Generator::u64_bits`], since
-they're nothing more than a bit-shift of the original value provided by the RNG, and will always be as fast as possible.
+But this is just a byproduct of how the underlying algorithm works, and isn't something you should ever be worried
+about when using the aforementioned methods, since these resamples are few and far between for most bound valus.
+If your bound happens to be a power of 2, always use [`Generator::u32_bits`] or [`Generator::u64_bits`], since they're
+nothing more than a bit-shift of the original value provided by the RNG, and will always be as fast as possible.
 
 *([`Xoshiro128pp`] produces u32's, and u32 methods should generally be preferred when using it. It can still produce
 u64's, it'll just be slower, particularly on the 32-bit hardware it's most likely to be running on.)
@@ -172,6 +172,22 @@ Exponential variates are generated using [this approach].
 [Vigna]: https://prng.di.unimi.it/#id-fp
 [Marsaglia polar method]: https://en.wikipedia.org/wiki/Marsaglia_polar_method
 [this approach]: https://en.wikipedia.org/wiki/Exponential_distribution#Random_variate_generation
+
+## Determinism
+
+The PRNGs should all behave the same and provide the same output data streams given the same initial state,
+except when going between 16/32-bit and 64-bit architectures.
+
+But in practice you are very unlikely to encounter this difference, since the same heuristic that creates the minor
+behavioral differences between different bit-width platforms also determines which generator acts as [`ShiroRng`],
+which means that if you're sticking to the recommended default and using `ShiroRng` everywhere then different platforms
+will already have different data streams as a byproduct of using the most efficient algorithm for the architecure.
+
+That being said, it is recommended to avoid manually seeding generators and to not design your program in such a way
+that you expect specific output from a source designed to produce output that appears unpredictable and random.
+Unless you are absolutely certain this kind of behavior is what you want, you probably don't want it.
+
+The CRNG doesn't support manual seeding and should be treated as a completely unpredictable source of data.
 
 ## Security
 
@@ -198,6 +214,14 @@ As an example, modern Windows versions (10 and newer) have a crypto subsystem th
 
 That being said, on the non-secure PRNGs this crate provides, there is internal work done to ensure initial RNG
 states are high quality. In the tremendously unlikely case that this process fails, it will return a [`GetrandomError`].
+
+## Embedded
+
+On targets which don't already have a provided [`getrandom`] implementation, it is **required** to implement the [`custom-backend`]
+feature, otherwise your program will fail to link. For something like an MCU, it is recommended to setup a task to provide the
+RNG being seeded with the output of a TRNG peripheral.
+
+[`custom-backend`]: https://github.com/rust-random/getrandom/tree/v0.4.4#custom-backend
 */
 
 #![forbid(missing_docs)]
