@@ -55,7 +55,7 @@ use ya_rand::*;
 // Seeds a PRNG instance using operating system entropy,
 // so you never have to worry about the quality of the
 // initial state.
-let mut rng = new_rng();
+let mut rng = ShiroRng::new();
 
 // Generate a random number with a given upper bound.
 let max: u64 = 420;
@@ -77,7 +77,7 @@ let digit = rng.ascii_digit();
 assert!(digit.is_ascii_digit());
 
 // Seeds a CRNG instance with OS entropy.
-let mut secure_rng = new_rng_secure();
+let mut secure_rng = SecureRng::new();
 
 // We still have access to all the same methods...
 let val = secure_rng.f64();

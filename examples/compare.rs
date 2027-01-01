@@ -35,7 +35,7 @@ fn main() {
     });
 
     let mut v = new_vec();
-    let mut rng = new_rng();
+    let mut rng = ShiroRng::new();
     let sequential_local_yarand = time_in_nanos(move || {
         v.iter_mut().for_each(|v| {
             *v = rng.u64();
@@ -44,7 +44,7 @@ fn main() {
     });
 
     let mut v = new_vec();
-    let mut rng = new_rng_secure();
+    let mut rng = SecureRng::new();
     let sequential_local_yarand_secure = time_in_nanos(move || {
         v.iter_mut().for_each(|v| {
             *v = rng.u64();
@@ -88,7 +88,7 @@ fn main() {
 
     let mut v = new_vec();
     let parallel_local_yarand = time_in_nanos(move || {
-        v.par_iter_mut().for_each_init(new_rng, |rng, v| {
+        v.par_iter_mut().for_each_init(ShiroRng::new, |rng, v| {
             *v = rng.u64();
         });
         black_box(v);
@@ -96,7 +96,7 @@ fn main() {
 
     let mut v = new_vec();
     let parallel_local_yarand_secure = time_in_nanos(move || {
-        v.par_iter_mut().for_each_init(new_rng_secure, |rng, v| {
+        v.par_iter_mut().for_each_init(SecureRng::new, |rng, v| {
             *v = rng.u64();
         });
         black_box(v);

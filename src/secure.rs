@@ -32,6 +32,10 @@ impl Buffer {
 /// The current implementation uses ChaCha with 10 rounds and a 64-bit counter.
 /// This allows for 1 ZiB (2<sup>70</sup> bytes) of output before repeating.
 /// That's more than 147 **quintillion** calls to [`SecureRng::u64`].
+///
+/// On embedded devices this will be **very** slow. If you need cryptographic security in
+/// such an environment it's recommended to test it's performance against the TRNG peripheral
+/// of your MCU to determine which is more performant for your use case.
 pub struct SecureRng {
     buffer: Buffer,
     rng: ChaCha,

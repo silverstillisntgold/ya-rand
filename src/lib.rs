@@ -59,7 +59,7 @@ use ya_rand::*;
 // Seeds a PRNG instance using operating system entropy,
 // so you never have to worry about the quality of the
 // initial state.
-let mut rng = new_rng();
+let mut rng = ShiroRng::new();
 
 // Generate a random number with a given upper bound.
 let max: u64 = 420;
@@ -81,7 +81,7 @@ let digit = rng.ascii_digit();
 assert!(digit.is_ascii_digit());
 
 // Seeds a CRNG instance with OS entropy.
-let mut secure_rng = new_rng_secure();
+let mut secure_rng = SecureRng::new();
 
 // We still have access to all the same methods...
 let val = secure_rng.f64();
@@ -217,35 +217,16 @@ mod private {
 }
 
 /// The recommended random number generator for all non-cryptographic purposes.
-pub type ShiroRng = Xoshiro256pp;
-
-/// The recommended way to create new PRNG instances.
+/// Unless you know that you need a cryptographically secure RNG (see [`SecureRng`]),
+/// this should be the first thing you reach for.
 ///
-/// This should **not** be used on devices which don't support 64-bit
-/// integer math, like microcontrollers and similar embedded devices.
+/// If the target you're compiling for supports 64-bit integer math this is [`Xoshiro256pp`].
 ///
-/// Identical to calling [`ShiroRng::new`] or [`Xoshiro256pp::new`].
-pub fn new_rng() -> ShiroRng {
-    ShiroRng::new()
-}
-
-/// The recommended way to create new PRNG instances for use on embedded devices.
-///
-/// This should **only** be used on devices which don't support 64-bit
-/// integer math, like microcontrollers and similar embedded devices.
-///
-/// Identical to calling [`Xoshiro128pp::try_new`].
-pub fn try_new_rng_embedded() -> Result<Xoshiro128pp, GetrandomError> {
-    Xoshiro128pp::try_new()
-}
-
-/// The recommended way to create new CRNG instances.
-///
-/// Identical to calling [`SecureRng::new`].
-#[cfg(feature = "secure")]
-pub fn new_rng_secure() -> SecureRng {
-    SecureRng::new()
-}
+/// When the target doesn't support 64-bit integer math it's [`Xoshiro128pp`].
+pub type ShiroRng = cfg_select! {
+    any(target_pointer_width = "32", target_pointer_width = "16") => Xoshiro128pp,
+    _ => Xoshiro256pp,
+};
 
 #[cfg(test)]
 mod tests {
@@ -258,7 +239,7 @@ mod tests {
 
     #[test]
     pub fn ascii_alphabetic() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         let mut vals = BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_alphabetic();
@@ -270,7 +251,7 @@ mod tests {
 
     #[test]
     pub fn ascii_uppercase() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         let mut vals = BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_uppercase();
@@ -282,7 +263,7 @@ mod tests {
 
     #[test]
     pub fn ascii_lowercase() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         let mut vals = BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_lowercase();
@@ -294,7 +275,7 @@ mod tests {
 
     #[test]
     pub fn ascii_alphanumeric() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         let mut vals = BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_alphanumeric();
@@ -306,7 +287,7 @@ mod tests {
 
     #[test]
     pub fn ascii_digit() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         let mut vals = BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_digit();
@@ -347,7 +328,7 @@ mod tests {
     }
 
     fn test_text<E: Encoder>() {
-        let s = new_rng_secure().text::<E>(ITERATIONS);
+        let s = SecureRng::new().text::<E>(ITERATIONS);
         let distinct_bytes = s.bytes().collect::<BTreeSet<_>>();
         let distinct_chars = s.chars().collect::<BTreeSet<_>>();
 
@@ -367,7 +348,7 @@ mod tests {
 
     #[test]
     fn f64() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f64();
             assert!((0.0..1.0).contains(&val));
@@ -376,7 +357,7 @@ mod tests {
 
     #[test]
     fn f32() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f32();
             assert!((0.0..1.0).contains(&val));
@@ -385,7 +366,7 @@ mod tests {
 
     #[test]
     fn f64_nonzero() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f64_nonzero();
             assert!(0.0 < val && val <= 1.0);
@@ -394,7 +375,7 @@ mod tests {
 
     #[test]
     fn f32_nonzero() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f32_nonzero();
             assert!(0.0 < val && val <= 1.0);
@@ -403,7 +384,7 @@ mod tests {
 
     #[test]
     fn f64_wide() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f64_wide();
             assert!(val.abs() < 1.0);
@@ -412,7 +393,7 @@ mod tests {
 
     #[test]
     fn f32_wide() {
-        let mut rng = new_rng();
+        let mut rng = ShiroRng::new();
         for _ in 0..ITERATIONS_LONG {
             let val = rng.f32_wide();
             assert!(val.abs() < 1.0);

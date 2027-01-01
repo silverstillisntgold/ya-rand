@@ -7,7 +7,7 @@ use ya_rand::*;
 const ITERATIONS: u64 = 1 << 24;
 
 fn main() {
-    let mut rng = new_rng();
+    let mut rng = ShiroRng::new();
     for i in 0..3 {
         println!("Run #{}", i + 1);
         test_f32(&mut rng);

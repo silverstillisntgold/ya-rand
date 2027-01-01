@@ -19,7 +19,7 @@ pub trait SecureGenerator: Generator {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng_secure();
+    /// let mut rng = SecureRng::new();
     /// let mut data = [0; 1738];
     /// rng.fill_bytes(&mut data);
     ///
@@ -38,7 +38,7 @@ pub trait SecureGenerator: Generator {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng_secure();
+    /// let mut rng = SecureRng::new();
     /// let mut data = [0_u64; 69];
     /// // SAFETY: `data` is an unpadded collection of bytes, and it has been fully initialized.
     /// unsafe { rng.fill_raw(&mut data) };
@@ -84,7 +84,7 @@ pub trait SecureGenerator: Generator {
     /// use ya_rand::encoding::Base16;
     ///
     /// const LEN: usize = 420;
-    /// let mut rng = new_rng_secure();
+    /// let mut rng = SecureRng::new();
     /// let hex_string = rng.text::<Base16>(LEN);
     ///
     /// assert!(hex_string.len() == LEN);
@@ -196,7 +196,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// // Recommended usage
-    /// let mut rng1 = new_rng();
+    /// let mut rng1 = ShiroRng::new();
     /// // More explicit
     /// let mut rng2 = ShiroRng::new();
     /// // Even more explicit
@@ -271,7 +271,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// const ITERATIONS: u64 = 1 << 24;
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     /// let mut yes: u64 = 0;
     /// let mut no: u64 = 0;
     ///
@@ -304,7 +304,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.u64_bound(0) == 0);
@@ -361,7 +361,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     ///
     /// // Special case: bound of 0 always returns 0.
     /// assert!(rng.u32_bound(0) == 0);
@@ -417,7 +417,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
@@ -439,7 +439,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
@@ -625,7 +625,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// const SIZE: usize = 1738;
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     /// let mut v = [0; SIZE];
     /// for i in 0..SIZE {
     ///     v[i] = i;
@@ -714,7 +714,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     /// use ya_rand::*;
     ///
-    /// let mut rng = new_rng();
+    /// let mut rng = ShiroRng::new();
     /// let mut data = [0; 1738];
     /// for i in 0..data.len() {
     ///     data[i] = i;
