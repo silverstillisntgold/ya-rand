@@ -254,15 +254,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>`bit_count`</sup>).
     ///
     /// The value of `bit_count` is clamped to 64.
-    #[deprecated = "use `u64_bits` or `u32_bits` instead"]
-    #[inline]
-    fn bits(&mut self, bit_count: u32) -> u64 {
-        self.u64_bits(bit_count)
-    }
-
-    /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>`bit_count`</sup>).
-    ///
-    /// The value of `bit_count` is clamped to 64.
     #[inline]
     fn u64_bits(&mut self, bit_count: u32) -> u64 {
         // Need to use unbounded shift to correctly handle `bit_count` == 0.
@@ -309,33 +300,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     fn bool(&mut self) -> bool {
         // Compiles to a single "shr 63" instruction.
         self.u32_bits(1) == 1
-    }
-
-    /// Returns a uniformly distributed `u64` in the interval [0, `max`).
-    ///
-    /// Using [`Generator::bits`] when `max` happens to be a power of 2
-    /// will be significantly faster.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ya_rand::*;
-    ///
-    /// let mut rng = new_rng();
-    ///
-    /// // Special case: bound of 0 always returns 0.
-    /// assert!(rng.bound(0) == 0);
-    ///
-    /// for i in 1..=2000 {
-    ///     for _ in 0..(i * 2) {
-    ///         assert!(rng.bound(i) < i);
-    ///     }
-    /// }
-    /// ```
-    #[deprecated = "use `u64_bound` or `u32_bound` instead"]
-    #[inline]
-    fn bound(&mut self, max: u64) -> u64 {
-        self.u64_bound(max)
     }
 
     /// Returns a uniformly distributed `u64` in the interval [0, `max`).
@@ -465,29 +429,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     ///
     /// for i in 0..=2000 {
     ///     for _ in 0..(i * 2) {
-    ///         assert!(rng.bound_inclusive(i) <= i);
-    ///     }
-    /// }
-    /// ```
-    #[deprecated = "use `u64_bound_inclusive` or `u32_bound_inclusive` instead"]
-    #[inline]
-    fn bound_inclusive(&mut self, max: u64) -> u64 {
-        self.u64_bound_inclusive(max)
-    }
-
-    /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
-    ///
-    /// It is required that `max` != `u64::MAX`.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use ya_rand::*;
-    ///
-    /// let mut rng = new_rng();
-    ///
-    /// for i in 0..=2000 {
-    ///     for _ in 0..(i * 2) {
     ///         assert!(rng.u64_bound_inclusive(i) <= i);
     ///     }
     /// }
@@ -522,15 +463,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
     ///
     /// It is required that `min` < `max`.
-    #[deprecated = "use `i64_range` or `i32_range` instead"]
-    #[inline]
-    fn range(&mut self, min: i64, max: i64) -> i64 {
-        self.i64_range(min, max)
-    }
-
-    /// Returns a uniformly distributed `i64` in the interval [`min`, `max`)
-    ///
-    /// It is required that `min` < `max`.
     #[inline]
     fn i64_range(&mut self, min: i64, max: i64) -> i64 {
         // We've documented the required relationship between `min` and `max`,
@@ -548,15 +480,6 @@ pub trait Generator: crate::private::Sealed + Sized {
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
         min.wrapping_add(self.u32_bound(delta) as i32)
-    }
-
-    /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
-    ///
-    /// It is required that `min` <= `max` and `max` != `i64::MAX`.
-    #[deprecated = "use `i64_range_inclusive` or `i32_range_inclusive` instead"]
-    #[inline]
-    fn range_inclusive(&mut self, min: i64, max: i64) -> i64 {
-        self.i64_range_inclusive(min, max)
     }
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
