@@ -20,7 +20,7 @@ pub trait SecureGenerator: Generator {
     /// use ya_rand::*;
     ///
     /// let mut rng = SecureRng::new();
-    /// let mut data = [0; 1738];
+    /// let mut data = [0_u8; 1738];
     /// rng.fill_bytes(&mut data);
     ///
     /// assert!(data.into_iter().any(|v| v != 0));
