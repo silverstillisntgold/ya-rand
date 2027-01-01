@@ -63,13 +63,13 @@ let mut rng = new_rng();
 
 // Generate a random number with a given upper bound.
 let max: u64 = 420;
-let val = rng.bound(max);
+let val = rng.u64_bound(max);
 assert!(val < max);
 
 // Generate a random number in a given range.
 let min: i64 = -69;
 let max: i64 = 69;
-let val = rng.range(min, max);
+let val = rng.i64_range(min, max);
 assert!(min <= val && val < max);
 
 // Generate a random floating point value.
