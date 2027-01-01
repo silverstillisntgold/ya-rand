@@ -232,6 +232,7 @@ pub type ShiroRng = cfg_select! {
 mod tests {
     use crate::*;
 
+    #[cfg(feature = "alloc")]
     const ITERATIONS: usize = 12357;
     const ITERATIONS_LONG: usize = 1 << 24;
 

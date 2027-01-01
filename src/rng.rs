@@ -1,6 +1,3 @@
-use crate::util;
-use core::ptr;
-
 const F64_MANT: u32 = f64::MANTISSA_DIGITS;
 const F32_MANT: u32 = f32::MANTISSA_DIGITS;
 const F64_MAX_PRECISE: i64 = 1 << F64_MANT;
@@ -56,7 +53,7 @@ pub trait SecureGenerator: Generator {
     #[inline]
     unsafe fn fill_raw<T>(&mut self, dst: &mut [T]) {
         // SAFETY: The caller has promised not to be a fucking dumbass.
-        let dst_as_bytes = unsafe { util::as_bytes_mut(dst) };
+        let dst_as_bytes = unsafe { crate::util::as_bytes_mut(dst) };
         self.fill_bytes(dst_as_bytes);
     }
 
@@ -787,7 +784,7 @@ pub trait Generator: crate::private::Sealed + Sized {
             // override any internal details and do some stupid shit that
             // would cause this operation to become an OOB problem.
             unsafe {
-                ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
+                core::ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
             }
         }
     }

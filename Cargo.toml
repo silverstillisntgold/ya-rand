@@ -20,6 +20,10 @@ inline = []
 secure = ["dep:chachacha"]
 std = ["alloc", "getrandom/std"]
 
+[[example]]
+name = "compare"
+required-features = ["secure"]
+
 [dependencies]
 chachacha = { version = "0.5", features = ["_internal"], optional = true }
 getrandom = "0.4"
