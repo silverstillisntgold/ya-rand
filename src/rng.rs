@@ -661,7 +661,11 @@ pub trait Generator: crate::private::Sealed + Sized {
     {
         let mut iter = collection.into_iter();
         let max = iter.len();
-        let n = self.u64_bound(max as u64) as usize;
+        let n = if u32::try_from(max).is_ok() {
+            self.u32_bound(max as u32) as usize
+        } else {
+            self.u64_bound(max as u64) as usize
+        };
         iter.nth(n)
     }
 
