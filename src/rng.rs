@@ -48,7 +48,7 @@ pub trait SecureGenerator: Generator {
     /// # Safety
     ///
     /// `T` must be valid as nothing more than a collection of bytes.
-    /// It must contain no padding, any of it's possible bit patterns must be
+    /// It must contain no padding, all of it's possible bit patterns must be
     /// valid, and all members of `dst` must be fully initialized.
     #[inline]
     unsafe fn fill_raw<T>(&mut self, dst: &mut [T]) {
@@ -62,6 +62,10 @@ pub trait SecureGenerator: Generator {
     /// character sets can only contain valid ascii values, the length of the created
     /// `String` represents both the size of the `String` in bytes, and the
     /// amount of characters it contains.
+    ///
+    /// Note that the generated strings are intended to be used as random tokens.
+    /// They are not created in such a way that they can later be decoded into their
+    /// source bytestream.
     ///
     /// Values of `len` which are less than what would be considered secure for the
     /// `Encoder` being used will be silently promoted to the minimum secure length.
@@ -162,7 +166,7 @@ pub trait SeedableGenerator: Default + Generator {
     /// let result1 = rng1.u64();
     /// let result2 = rng2.u64();
     ///
-    /// // The rng's have identical state, so they will have identical output.
+    /// // The RNGs have identical state, so they will have identical output.
     /// assert!(result1 == result2);
     /// ```
     fn new_with_seed(seed: u64) -> Self;
@@ -223,7 +227,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     #[inline]
     fn u32(&mut self) -> u32 {
         // Don't use `u32_bits` or we fall into infinite recursion hell LOL.
-        // This method is overwritten in the generator that outputs 32-bit integers.
+        // This method is overridden in the generator that outputs 32-bit integers.
         self.u64_bits(u32::BITS) as u32
     }
 
@@ -760,7 +764,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline(never)]
     fn shuffle<T>(&mut self, slice: &mut [T]) {
-        // Calling this method with ZST's is a no-op.
+        // Calling this method with ZSTs is a no-op.
         if size_of::<T>() == 0 {
             return;
         }

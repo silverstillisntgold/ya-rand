@@ -1,4 +1,4 @@
-//! Approximation of PI using the monte carlo method,
+//! Approximation of PI using the Monte Carlo method,
 //! for both `f32` and `f64` types.
 
 use std::{f32::consts::PI as f32_PI, f64::consts::PI as f64_PI};

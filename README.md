@@ -11,7 +11,7 @@ Your best bet is to configure your global .cargo/config.toml with `rustflags = [
 beneath the `[target.<your target triple here>]` directive.
 
 If you know the [x86 feature level] of the processor that will be executing your binaries,
-it maybe be better to instead configure this directive at the crate level.
+it may be better to instead configure this directive at the crate level.
 
 [x86 feature level]: https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels
 
@@ -103,7 +103,7 @@ assert!(digit.is_ascii_digit());
         use ya_rand::encoding::{Base16, Encoder};
 
         // ...but since the CRNG is secure, we also get some nice extras.
-        // Here, we generate a string of random hexidecimal
+        // Here, we generate a string of random hexadecimal
         // characters (base 16), with the shortest length guaranteed
         // to be secure.
         let s = secure_rng.text::<Base16>(Base16::MIN_LEN);

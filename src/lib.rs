@@ -12,7 +12,7 @@ Your best bet is to configure your global .cargo/config.toml with `rustflags = [
 beneath the `[target.<your target triple here>]` directive.
 
 If you know the [x86 feature level] of the processor that will be executing your binaries,
-it maybe be better to instead configure this directive at the crate level.
+it may be better to instead configure this directive at the crate level.
 
 [x86 feature level]: https://en.wikipedia.org/wiki/X86-64#Microarchitecture_levels
 
@@ -100,7 +100,7 @@ assert!(digit.is_ascii_digit());
         use ya_rand::encoding::{Base16, Encoder};
 
         // ...but since the CRNG is secure, we also get some nice extras.
-        // Here, we generate a string of random hexidecimal
+        // Here, we generate a string of random hexadecimal
         // characters (base 16), with the shortest length guaranteed
         // to be secure.
         let s = secure_rng.text::<Base16>(Base16::MIN_LEN);
@@ -113,7 +113,7 @@ assert!(digit.is_ascii_digit());
 
 - **std**: Enabled by default, but can be disabled for use in `no_std` environments. Enables normal/exponential
   distributions, error type conversions for getrandom, and the **alloc** feature.
-- **alloc**: Enabled by default. Normally enabled through **std**, but can be enabled on it's own for use in
+- **alloc**: Enabled by default. Normally enabled through **std**, but can be enabled on its own for use in
   `no_std` environments that provide allocation primitives. Enables random generation of secure
   `String` values when using [`SecureRng`].
 - **secure**: Enabled by default. Provides [`SecureRng`], which implements [SecureGenerator]. The backing generator
@@ -133,7 +133,7 @@ but most users don't need their RNG to be secure, they just need it to be random
 generator is xoshiro256++, which should provide a large enough period for most users. The xoshiro512++
 generator is also provided in case you need a longer period (or you like larger numbers).
 
-There is also xoshiro128++, which is provided for instances where the hardware doesn't support 64-bit interger
+There is also xoshiro128++, which is provided for instances where the hardware doesn't support 64-bit integer
 operations, such as embedded microprocessors. It's the recommended default for such devices.
 
 [xoshiro]: https://prng.di.unimi.it/
@@ -195,6 +195,9 @@ without changing the API or bumping the major/minor version number.
 Generators are seeded using entropy from the underlying OS, and have the potential to fail during creation.
 But in practice this is extraordinarily unlikely, and isn't something the end-user should ever worry about.
 As an example, modern Windows versions (10 and newer) have a crypto subsystem that will never fail.
+
+That being said, on the non-secure PRNGs this crate provides, there is internal work done to ensure initial RNG
+states are high quality. In the tremendously unlikely case that this process fails, it will return a [`GetrandomError`].
 */
 
 #![forbid(missing_docs)]
