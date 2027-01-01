@@ -11,6 +11,8 @@ by [RFC 4648], and an implementation for alphanumeric encoding.
 /// in the documentation of their unit struct, and it is highly recommended
 /// that custom implementations all do the same.
 ///
+/// Minimum secure length is the length that contains at least 128 bits of randomness.
+///
 /// # Safety
 ///
 /// The `CHARSET` field must only contain valid ascii characters,
