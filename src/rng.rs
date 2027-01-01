@@ -20,6 +20,7 @@ pub trait SecureGenerator: Generator {
     /// use ya_rand::*;
     ///
     /// let mut rng = SecureRng::new();
+    ///
     /// let mut data = [0_u8; 1738];
     /// rng.fill_bytes(&mut data);
     ///
@@ -39,6 +40,7 @@ pub trait SecureGenerator: Generator {
     /// use ya_rand::*;
     ///
     /// let mut rng = SecureRng::new();
+    ///
     /// let mut data = [0_u64; 69];
     /// // SAFETY: `data` is an unpadded collection of bytes, and it has been fully initialized.
     /// unsafe { rng.fill_raw(&mut data) };
@@ -84,7 +86,9 @@ pub trait SecureGenerator: Generator {
     /// use ya_rand::encoding::Base16;
     ///
     /// const LEN: usize = 420;
+    ///
     /// let mut rng = SecureRng::new();
+    ///
     /// let hex_string = rng.text::<Base16>(LEN);
     ///
     /// assert!(hex_string.len() == LEN);
@@ -138,7 +142,7 @@ pub trait SecureGenerator: Generator {
 }
 
 /// Trait for RNGs that can be created from a user-provided seed.
-pub trait SeedableGenerator: Generator + Default {
+pub trait SeedableGenerator: Default + Generator {
     /// Creates a generator from the output of an internal PRNG, which is itself seeded from `seed`.
     ///
     /// As a rule: unless you are **absolutely certain** that you need to manually
@@ -153,33 +157,33 @@ pub trait SeedableGenerator: Generator + Default {
     /// use ya_rand::*;
     ///
     /// let mut rng1 = ShiroRng::new_with_seed(0);
-    /// // Default initialization is just a shortcut for explicitly seeding with 0.
     /// let mut rng2 = ShiroRng::default();
     ///
+    /// // Default initialization is just a shortcut for explicitly seeding with 0.
     /// assert!(rng1 == rng2);
     ///
     /// let result1 = rng1.u64();
     /// let result2 = rng2.u64();
     ///
-    /// // The rng's have identical state, so they should have identical output.
+    /// // The rng's have identical state, so they will have identical output.
     /// assert!(result1 == result2);
     /// ```
     fn new_with_seed(seed: u64) -> Self;
 }
 
-/// Base trait that all RNGs must implement.
+/// Core trait that all RNGs implement.
 pub trait Generator: crate::private::Sealed + Sized {
     /// Creates a generator using randomness provided by the OS.
     ///
-    /// Unlike [`Generator::new`], which will panic on failure, `try_new`
-    /// propagates the error-handling responsibility to the user. But the probability
-    /// of your operating system's RNG failing is absurdly low, and in the rare case that it
-    /// does fail, that's not really an issue most users are going to be able to address.
+    /// Unlike [`Generator::new`], which will panic on failure, `try_new` propagates the
+    /// error-handling responsibility to the user. But the probability of your operating
+    /// system's RNG failing is absurdly low, and in the rare case that it does fail,
+    /// that's not really an issue most users are going to be able to address.
     ///
-    /// Stick to using [`crate::new_rng`], unless you really need a generator of a
-    /// different type (you probably don't), then use `new` on your desired type.
+    /// # Embedded
     ///
-    /// TODO: Document best practices for embedded RNG use.
+    /// On embedded devices, which generally run with no-std, it's recommended to use this
+    /// method instead of `new`, and manually handle potential initialization failures.
     fn try_new() -> Result<Self, crate::GetrandomError>;
 
     /// Returns a uniformly distributed `u64` in the interval [0, 2<sup>64</sup>).
@@ -187,26 +191,17 @@ pub trait Generator: crate::private::Sealed + Sized {
 
     /// Creates a generator using randomness provided by the OS.
     ///
-    /// It is recommended to use the top-level [`crate::new_rng`] instead
-    /// of calling this function on a specific generator type.
-    ///
     /// # Examples
     ///
     /// ```
     /// use ya_rand::*;
     ///
-    /// // Recommended usage
     /// let mut rng1 = ShiroRng::new();
-    /// // More explicit
     /// let mut rng2 = ShiroRng::new();
-    /// // Even more explicit
-    /// let mut rng3 = Xoshiro256pp::new();
     ///
-    /// // Since these are all created using OS entropy, the odds of
+    /// // Since these are created using OS entropy, the odds of
     /// // their initial states colliding is vanishingly small.
     /// assert!(rng1 != rng2);
-    /// assert!(rng1 != rng3);
-    /// assert!(rng2 != rng3);
     /// ```
     ///
     /// # Safety
@@ -218,7 +213,10 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// Since Windows 10 this function is infallible, thanks to modern Windows versions adopting
     /// a user-space cryptographic architecture that can't fail during runtime.
     ///
-    /// TODO: Document best practices for embedded RNG use.
+    /// # Embedded
+    ///
+    /// On embedded devices, it's recommended to instead use [`Generator::try_new`],
+    /// manually handling any errors that might occur during initialization.
     #[inline]
     fn new() -> Self {
         Self::try_new().expect("retrieving random data from the operating system should never fail")
@@ -227,7 +225,8 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>32</sup>).
     #[inline]
     fn u32(&mut self) -> u32 {
-        // Can't use `u32_bits` or we do a little infinite recursion :tf:.
+        // Don't use `u32_bits` or we fall into infinite recursion hell LOL.
+        // This method is overwritten in the generator that outputs 32-bit integers.
         self.u64_bits(u32::BITS) as u32
     }
 
@@ -271,6 +270,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// const ITERATIONS: u64 = 1 << 24;
+    ///
     /// let mut rng = ShiroRng::new();
     /// let mut yes: u64 = 0;
     /// let mut no: u64 = 0;
@@ -290,7 +290,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline]
     fn bool(&mut self) -> bool {
-        // Generally should compile to a single instruction.
+        // Should compile down to a single instruction.
         self.u32_bits(1) == 1
     }
 
@@ -410,7 +410,7 @@ pub trait Generator: crate::private::Sealed + Sized {
 
     /// Returns a uniformly distributed `u64` in the interval \[0, `max`\].
     ///
-    /// It is required that `max` != `u64::MAX`.
+    /// It is required that `max` != [`u64::MAX`].
     ///
     /// # Examples
     ///
@@ -427,12 +427,14 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline]
     fn u64_bound_inclusive(&mut self, max: u64) -> u64 {
+        debug_assert!(max != u64::MAX);
+
         self.u64_bound(max + 1)
     }
 
     /// Returns a uniformly distributed `u32` in the interval \[0, `max`\].
     ///
-    /// It is required that `max` != `u32::MAX`.
+    /// It is required that `max` != [`u32::MAX`].
     ///
     /// # Examples
     ///
@@ -449,6 +451,8 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// ```
     #[inline]
     fn u32_bound_inclusive(&mut self, max: u32) -> u32 {
+        debug_assert!(max != u32::MAX);
+
         self.u32_bound(max + 1)
     }
 
@@ -457,10 +461,11 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` < `max`.
     #[inline]
     fn i64_range(&mut self, min: i64, max: i64) -> i64 {
-        // We've documented the required relationship between `min` and `max`,
-        // but we want to tolerate the user doing stupid shit with them.
+        debug_assert!(min < max);
+
         let delta = max.abs_diff(min);
-        min.min(max).wrapping_add(self.u64_bound(delta) as i64)
+        let range = self.u64_bound(delta) as i64;
+        min.wrapping_add(range)
     }
 
     /// Returns a uniformly distributed `i32` in the interval [`min`, `max`)
@@ -468,10 +473,11 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` < `max`.
     #[inline]
     fn i32_range(&mut self, min: i32, max: i32) -> i32 {
-        // We've documented the required relationship between `min` and `max`,
-        // but we want to tolerate the user doing stupid shit with them.
+        debug_assert!(min < max);
+
         let delta = max.abs_diff(min);
-        min.min(max).wrapping_add(self.u32_bound(delta) as i32)
+        let range = self.u32_bound(delta) as i32;
+        min.wrapping_add(range)
     }
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
@@ -479,6 +485,10 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` <= `max` and `max` != [`i64::MAX`].
     #[inline]
     fn i64_range_inclusive(&mut self, min: i64, max: i64) -> i64 {
+        // Redundant but more descriptive during debugging.
+        debug_assert!(min <= max);
+        debug_assert!(max != i64::MAX);
+
         self.i64_range(min, max + 1)
     }
 
@@ -487,6 +497,10 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` <= `max` and `max` != [`i32::MAX`].
     #[inline]
     fn i32_range_inclusive(&mut self, min: i32, max: i32) -> i32 {
+        // Redundant but more descriptive during debugging.
+        debug_assert!(min <= max);
+        debug_assert!(max != i32::MAX);
+
         self.i32_range(min, max + 1)
     }
 
@@ -524,16 +538,21 @@ pub trait Generator: crate::private::Sealed + Sized {
         // This approach is faster than using Generator::i64_range.
         const BITS: u32 = F64_MANT + 1;
         const OFFSET: i64 = F64_MAX_PRECISE;
+
         let mut x: i64;
+
         loop {
             // Start with an interval of [0, 2^54)
             x = self.u64_bits(BITS) as i64;
+
             // Interval is now (0, 2^54)
             if x != 0 {
                 break;
             }
+
             core::hint::cold_path();
         }
+
         // Shift interval to (-2^53, 2^53)
         x -= OFFSET;
         x as f64 / F64_DIVISOR
@@ -545,16 +564,21 @@ pub trait Generator: crate::private::Sealed + Sized {
         // This approach is faster than using Generator::i32_range.
         const BITS: u32 = F32_MANT + 1;
         const OFFSET: i32 = F32_MAX_PRECISE;
+
         let mut x: i32;
+
         loop {
             // Start with an interval of [0, 2^25)
             x = self.u32_bits(BITS) as i32;
+
             // Interval is now (0, 2^25)
             if x != 0 {
                 break;
             }
+
             core::hint::cold_path();
         }
+
         // Shift interval to (-2^24, 2^24)
         x -= OFFSET;
         x as f32 / F32_DIVISOR
@@ -565,20 +589,23 @@ pub trait Generator: crate::private::Sealed + Sized {
     #[cfg(feature = "std")]
     fn f64_normal(&mut self) -> (f64, f64) {
         // Marsaglia polar method.
-        // TLDR: It projects a point within the unit
-        // circle onto the unit radius.
+        // TLDR: It projects a point within the unit circle onto the unit radius.
+
         let mut x: f64;
         let mut y: f64;
         let mut s: f64;
+
         loop {
             x = self.f64_wide();
             y = self.f64_wide();
             s = (x * x) + (y * y);
+
             // Reroll if `s` does not lie **within** the unit circle.
             if s < 1.0 && s != 0.0 {
                 break;
             }
         }
+
         let t = (2.0 * s.ln().abs() / s).sqrt();
         (x * t, y * t)
     }
@@ -591,6 +618,10 @@ pub trait Generator: crate::private::Sealed + Sized {
     #[cfg(feature = "std")]
     #[inline]
     fn f64_normal_distribution(&mut self, mean: f64, stddev: f64) -> (f64, f64) {
+        debug_assert!(mean.is_finite());
+        debug_assert!(stddev.is_finite());
+        debug_assert!(stddev.abs() != 0.0);
+
         let (x, y) = self.f64_normal();
         let x_adjusted = x.mul_add(stddev, mean);
         let y_adjusted = y.mul_add(stddev, mean);
@@ -612,6 +643,9 @@ pub trait Generator: crate::private::Sealed + Sized {
     #[cfg(feature = "std")]
     #[inline]
     fn f64_exponential_lambda(&mut self, lambda: f64) -> f64 {
+        debug_assert!(lambda.is_finite());
+        debug_assert!(lambda > 0.0);
+
         self.f64_exponential() / lambda
     }
 
@@ -625,25 +659,25 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// const SIZE: usize = 1738;
+    ///
     /// let mut rng = ShiroRng::new();
+    ///
     /// let mut v = [0; SIZE];
     /// for i in 0..SIZE {
     ///     v[i] = i;
     /// }
-    ///
-    /// let (top, bottom) = v.split_at(v.len() / 2);
+    /// let mid = v.len() / 2;
+    /// let (top, bottom) = v.split_at(mid);
     ///
     /// // Sanity check.
-    /// let random_item = rng.choose(&v).expect("vector `v` is not empty");
-    /// assert!(v.contains(random_item) == true);
+    /// assert!(rng.choose(&v).is_some());
     ///
-    /// // Choose `random_item` from the top half of the array.
-    /// let random_item = rng.choose(top).expect("still not empty");
-    /// assert!(top.contains(random_item) == true);
+    /// // Choose a random item from the top half of the array.
+    /// let from_top = rng.choose(top).unwrap();
+    /// assert!(top.contains(from_top) == true);
     ///
-    /// // We're looking in the bottom half so we won't find the
-    /// // `random_item` from the top half.
-    /// assert!(bottom.contains(random_item) == false);
+    /// // We're looking in the bottom half so we won't find `from_top`.
+    /// assert!(bottom.contains(from_top) == false);
     /// ```
     #[inline]
     fn choose<C>(&mut self, collection: C) -> Option<C::Item>
@@ -715,6 +749,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// use ya_rand::*;
     ///
     /// let mut rng = ShiroRng::new();
+    ///
     /// let mut data = [0; 1738];
     /// for i in 0..data.len() {
     ///     data[i] = i;
