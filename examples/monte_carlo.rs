@@ -1,8 +1,7 @@
 //! Approximation of PI using the monte carlo method,
 //! for both `f32` and `f64` types.
 
-use std::f32::consts::PI as f32_PI;
-use std::f64::consts::PI as f64_PI;
+use std::{f32::consts::PI as f32_PI, f64::consts::PI as f64_PI};
 use ya_rand::*;
 
 const ITERATIONS: u64 = 1 << 24;

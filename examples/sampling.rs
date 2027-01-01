@@ -4,9 +4,7 @@
 //! Originally implemented to test an alternative to the `LevelGenerator`
 //! in the [`SkipList`](https://crates.io/crates/skiplist) crate.
 
-use std::hint::black_box;
-use std::iter;
-use std::time::Instant;
+use std::{hint::black_box, iter, time::Instant};
 use ya_rand::*;
 
 const ITERATIONS: usize = 1 << 24;

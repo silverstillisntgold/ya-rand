@@ -4,8 +4,7 @@
 use chacha20::ChaCha8Rng;
 use rand::{Rng, SeedableRng, rngs::StdRng};
 use rayon::prelude::*;
-use std::hint::black_box;
-use std::time::Instant;
+use std::{hint::black_box, time::Instant};
 use ya_rand::*;
 
 const ITERATIONS: usize = 1 << 24;
@@ -18,10 +17,10 @@ fn main() {
     );
 
     let mut v = new_vec();
-    let mut rng = SecureStdRng::new();
+    let mut rng = StdRng::from_rng(&mut rand::rng());
     let sequential_local_rand = time_in_nanos(move || {
         v.iter_mut().for_each(|v| {
-            *v = rng.u64();
+            *v = rng.next_u64();
         });
         black_box(v);
     });
@@ -54,10 +53,10 @@ fn main() {
     });
 
     let mut v = new_vec();
-    let mut rng = SecureChaCha20::new();
+    let mut rng = ChaCha8Rng::from_rng(&mut rand::rng());
     let sequential_local_chacha20 = time_in_nanos(move || {
         v.iter_mut().for_each(|v| {
-            *v = rng.u64();
+            *v = rng.next_u64();
         });
         black_box(v);
     });
@@ -169,47 +168,4 @@ fn time_in_nanos<F: FnOnce()>(op: F) -> f64 {
     op();
     let delta = start.elapsed().as_secs_f64();
     delta / (ITERATIONS as f64) * 1e9
-}
-
-/// Needs a wrapper type because by default `rand` tries to inline
-/// ***EVERYTHING***, but this crate is much more conservative with inlining.
-/// This isn't intended to be a reference benchmark, so it's more useful to
-/// see how all the generators compare when on the same playing field.
-struct SecureStdRng {
-    internal: StdRng,
-}
-
-impl Generator for SecureStdRng {
-    fn try_new() -> Result<Self, GetrandomError> {
-        let mut data = [0; _];
-        getrandom::fill(&mut data)?;
-        let internal = StdRng::from_seed(data);
-        Ok(Self { internal })
-    }
-
-    #[cfg_attr(not(feature = "inline"), inline(never))]
-    #[cfg_attr(feature = "inline", inline)]
-    fn u64(&mut self) -> u64 {
-        self.internal.next_u64()
-    }
-}
-
-/// Same rationale as [`SecureStdRng`].
-struct SecureChaCha20 {
-    internal: ChaCha8Rng,
-}
-
-impl Generator for SecureChaCha20 {
-    fn try_new() -> Result<Self, GetrandomError> {
-        let mut data = [0; _];
-        getrandom::fill(&mut data)?;
-        let internal = ChaCha8Rng::from_seed(data);
-        Ok(Self { internal })
-    }
-
-    #[cfg_attr(not(feature = "inline"), inline(never))]
-    #[cfg_attr(feature = "inline", inline)]
-    fn u64(&mut self) -> u64 {
-        self.internal.next_u64()
-    }
 }
