@@ -336,15 +336,15 @@ pub trait Generator: crate::private::Sealed + Sized {
         {
             let is_valid = (max != 0 && high < max) || high == 0;
 
-            #[cfg(debug_assertions)]
-            assert!(is_valid, "BUG: assertion should be unreachable");
-
-            // SAFETY: `high` is the upper half of the 128-bit product `x * max`.
-            // If max != 0, x < 2^64 implies high < max.
-            // If max == 0, the product is zero, so high == 0.
-            #[cfg(not(debug_assertions))]
-            unsafe {
-                core::hint::assert_unchecked(is_valid);
+            if cfg!(debug_assertions) {
+                assert!(is_valid, "BUG: assertion should be unreachable");
+            } else {
+                // SAFETY: `high` is the upper half of the 128-bit product `x * max`.
+                // If max != 0, x < 2^64 implies high < max.
+                // If max == 0, the product is zero, so high == 0.
+                unsafe {
+                    core::hint::assert_unchecked(is_valid);
+                }
             }
         }
 
@@ -393,15 +393,15 @@ pub trait Generator: crate::private::Sealed + Sized {
         {
             let is_valid = (max != 0 && high < max) || high == 0;
 
-            #[cfg(debug_assertions)]
-            assert!(is_valid, "BUG: assertion should be unreachable");
-
-            // SAFETY: `high` is the upper half of the 64-bit product `x * max`.
-            // If max != 0, x < 2^32 implies high < max.
-            // If max == 0, the product is zero, so high == 0.
-            #[cfg(not(debug_assertions))]
-            unsafe {
-                core::hint::assert_unchecked(is_valid);
+            if cfg!(debug_assertions) {
+                assert!(is_valid, "BUG: assertion should be unreachable");
+            } else {
+                // SAFETY: `high` is the upper half of the 64-bit product `x * max`.
+                // If max != 0, x < 2^32 implies high < max.
+                // If max == 0, the product is zero, so high == 0.
+                unsafe {
+                    core::hint::assert_unchecked(is_valid);
+                }
             }
         }
 
@@ -768,7 +768,7 @@ pub trait Generator: crate::private::Sealed + Sized {
             return;
         }
 
-        // Cache the slice's length **before** we acquire a mutable pointer.
+        // Retrieve the slice's length **before** we acquire a mutable pointer.
         let len = slice.len();
         let slice_ptr = slice.as_mut_ptr();
 
