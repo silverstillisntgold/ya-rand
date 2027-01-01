@@ -235,7 +235,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// Returns a uniformly distributed `u32` in the interval [0, 2<sup>32</sup>).
     #[inline]
     fn u32(&mut self) -> u32 {
-        // Can't use `u32_bits` or we do a little infinite recursion.
+        // Can't use `u32_bits` or we do a little infinite recursion :tf:.
         self.u64_bits(u32::BITS) as u32
     }
 
@@ -468,7 +468,7 @@ pub trait Generator: crate::private::Sealed + Sized {
         // We've documented the required relationship between `min` and `max`,
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
-        min.wrapping_add(self.u64_bound(delta) as i64)
+        min.min(max).wrapping_add(self.u64_bound(delta) as i64)
     }
 
     /// Returns a uniformly distributed `i32` in the interval [`min`, `max`)
@@ -479,7 +479,7 @@ pub trait Generator: crate::private::Sealed + Sized {
         // We've documented the required relationship between `min` and `max`,
         // but we want to tolerate the user doing stupid shit with them.
         let delta = max.abs_diff(min);
-        min.wrapping_add(self.u32_bound(delta) as i32)
+        min.min(max).wrapping_add(self.u32_bound(delta) as i32)
     }
 
     /// Returns a uniformly distributed `i64` in the interval \[`min`, `max`\]
@@ -653,7 +653,6 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// // `random_item` from the top half.
     /// assert!(bottom.contains(random_item) == false);
     /// ```
-    #[inline]
     fn choose<C>(&mut self, collection: C) -> Option<C::Item>
     where
         C: IntoIterator,
