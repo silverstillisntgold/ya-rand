@@ -230,17 +230,16 @@ pub type ShiroRng = cfg_select! {
 
 #[cfg(test)]
 mod tests {
-    use super::encoding::*;
-    use super::*;
-    use alloc::collections::BTreeSet;
+    use crate::*;
 
     const ITERATIONS: usize = 12357;
     const ITERATIONS_LONG: usize = 1 << 24;
 
+    #[cfg(feature = "alloc")]
     #[test]
     pub fn ascii_alphabetic() {
         let mut rng = ShiroRng::new();
-        let mut vals = BTreeSet::new();
+        let mut vals = alloc::collections::BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_alphabetic();
             assert!(result.is_ascii_alphabetic());
@@ -249,10 +248,11 @@ mod tests {
         assert!(vals.len() == 52);
     }
 
+    #[cfg(feature = "alloc")]
     #[test]
     pub fn ascii_uppercase() {
         let mut rng = ShiroRng::new();
-        let mut vals = BTreeSet::new();
+        let mut vals = alloc::collections::BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_uppercase();
             assert!(result.is_ascii_uppercase());
@@ -261,10 +261,11 @@ mod tests {
         assert!(vals.len() == 26);
     }
 
+    #[cfg(feature = "alloc")]
     #[test]
     pub fn ascii_lowercase() {
         let mut rng = ShiroRng::new();
-        let mut vals = BTreeSet::new();
+        let mut vals = alloc::collections::BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_lowercase();
             assert!(result.is_ascii_lowercase());
@@ -273,10 +274,11 @@ mod tests {
         assert!(vals.len() == 26);
     }
 
+    #[cfg(feature = "alloc")]
     #[test]
     pub fn ascii_alphanumeric() {
         let mut rng = ShiroRng::new();
-        let mut vals = BTreeSet::new();
+        let mut vals = alloc::collections::BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_alphanumeric();
             assert!(result.is_ascii_alphanumeric());
@@ -285,65 +287,17 @@ mod tests {
         assert!(vals.len() == 62);
     }
 
+    #[cfg(feature = "alloc")]
     #[test]
     pub fn ascii_digit() {
         let mut rng = ShiroRng::new();
-        let mut vals = BTreeSet::new();
+        let mut vals = alloc::collections::BTreeSet::new();
         for _ in 0..ITERATIONS {
             let result = rng.ascii_digit();
             assert!(result.is_ascii_digit());
             vals.insert(result);
         }
         assert!(vals.len() == 10);
-    }
-
-    #[test]
-    fn text_base64() {
-        test_text::<Base64>();
-    }
-
-    #[test]
-    fn text_base64_url() {
-        test_text::<Base64Url>();
-    }
-
-    #[test]
-    fn text_base62() {
-        test_text::<Base62>();
-    }
-
-    #[test]
-    fn text_base32() {
-        test_text::<Base32>();
-    }
-
-    #[test]
-    fn text_base32_hex() {
-        test_text::<Base32Hex>();
-    }
-
-    #[test]
-    fn text_base16() {
-        test_text::<Base16>();
-    }
-
-    fn test_text<E: Encoder>() {
-        let s = SecureRng::new().text::<E>(ITERATIONS);
-        let distinct_bytes = s.bytes().collect::<BTreeSet<_>>();
-        let distinct_chars = s.chars().collect::<BTreeSet<_>>();
-
-        let lengths_are_equal = ITERATIONS == s.len()
-            && E::CHARSET.len() == distinct_bytes.len()
-            && E::CHARSET.len() == distinct_chars.len();
-        assert!(lengths_are_equal);
-
-        let contains_all_values = E::CHARSET.iter().all(|c| distinct_bytes.contains(c));
-        assert!(contains_all_values);
-
-        // Pretty sure this isn't necessary because of the above length
-        // checks but extra testing is fine by me.
-        let all_values_are_ascii = distinct_chars.iter().all(|c| c.is_ascii());
-        assert!(all_values_are_ascii);
     }
 
     #[test]
@@ -398,5 +352,65 @@ mod tests {
             let val = rng.f32_wide();
             assert!(val.abs() < 1.0);
         }
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base64() {
+        test_text::<encoding::Base64>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base64_url() {
+        test_text::<encoding::Base64Url>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base62() {
+        test_text::<encoding::Base62>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base32() {
+        test_text::<encoding::Base32>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base32_hex() {
+        test_text::<encoding::Base32Hex>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    #[test]
+    fn text_base16() {
+        test_text::<encoding::Base16>();
+    }
+
+    #[cfg(all(feature = "alloc", feature = "secure"))]
+    fn test_text<E: encoding::Encoder>() {
+        let mut rng = SecureRng::new();
+
+        // Ensure that small lengths are being promoted.
+        let len = rng.text::<E>(0).len();
+        assert!(len == E::MIN_LEN);
+
+        let s = rng.text::<E>(ITERATIONS);
+        let distinct_bytes = s.bytes().collect::<alloc::collections::BTreeSet<_>>();
+        let distinct_chars = s.chars().collect::<alloc::collections::BTreeSet<_>>();
+
+        assert!(ITERATIONS == s.len());
+        assert!(E::CHARSET.len() == distinct_bytes.len());
+        assert!(E::CHARSET.len() == distinct_chars.len());
+
+        let contains_all_values = E::CHARSET.iter().all(|c| distinct_bytes.contains(c));
+        assert!(contains_all_values);
+
+        // Yes I am being pedantic.
+        let all_values_are_ascii = distinct_chars.iter().all(char::is_ascii);
+        assert!(all_values_are_ascii);
     }
 }

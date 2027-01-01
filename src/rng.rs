@@ -485,7 +485,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` <= `max` and `max` != [`i64::MAX`].
     #[inline]
     fn i64_range_inclusive(&mut self, min: i64, max: i64) -> i64 {
-        // Redundant but more descriptive during debugging.
+        // Redundant but more descriptive for debugging.
         debug_assert!(min <= max);
         debug_assert!(max != i64::MAX);
 
@@ -497,7 +497,7 @@ pub trait Generator: crate::private::Sealed + Sized {
     /// It is required that `min` <= `max` and `max` != [`i32::MAX`].
     #[inline]
     fn i32_range_inclusive(&mut self, min: i32, max: i32) -> i32 {
-        // Redundant but more descriptive during debugging.
+        // Redundant but more descriptive for debugging.
         debug_assert!(min <= max);
         debug_assert!(max != i32::MAX);
 
