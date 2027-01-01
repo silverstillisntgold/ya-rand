@@ -73,12 +73,14 @@ impl Generator for Xoshiro128pp {
     }
 }
 
+/// Performs the transformation in a way that isn't impacted
+/// by the endianness of the underlying architecture.
 fn u64x2_to_u32x4(state: [u64; 2]) -> [u32; 4] {
-    // Prefer this kind of solution over a transmute to
-    // avoid potential endianess inconsistency issues.
     let high0 = (state[0] >> u32::BITS) as u32;
     let low0 = state[0] as u32;
+
     let high1 = (state[1] >> u32::BITS) as u32;
     let low1 = state[1] as u32;
+
     [high0, low0, high1, low1]
 }

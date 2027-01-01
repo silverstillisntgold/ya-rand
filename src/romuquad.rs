@@ -43,10 +43,12 @@ impl Generator for RomuQuad {
     #[cfg_attr(feature = "inline", inline)]
     fn u64(&mut self) -> u64 {
         let tmp = self.state;
+
         self.state[0] = tmp[3].wrapping_mul(15241094284759029579);
         self.state[1] = tmp[3].wrapping_add(tmp[0].rotate_left(52));
         self.state[2] = tmp[2].wrapping_sub(tmp[1]);
         self.state[3] = tmp[2].wrapping_add(tmp[0]).rotate_left(19);
+
         tmp[1]
     }
 }

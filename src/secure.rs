@@ -33,8 +33,8 @@ impl Buffer {
 /// This allows for 1 ZiB (2<sup>70</sup> bytes) of output before repeating.
 /// That's more than 147 **quintillion** calls to [`SecureRng::u64`].
 ///
-/// On embedded devices this will be **very** slow. If you need cryptographic security in
-/// such an environment it's recommended to test it's performance against the TRNG peripheral
+/// On embedded devices this generator will be **very** slow. If you need cryptographic security
+/// in such an environment then I recommend testing the performance against the TRNG peripheral
 /// of your MCU to determine which is more performant for your use case.
 pub struct SecureRng {
     buffer: Buffer,
@@ -88,7 +88,9 @@ impl Generator for SecureRng {
         // This bounds check gets optimized out when `self.index`
         // is the last thing touched in the above branch.
         let ret = self.buffer.u64_get(self.index);
+        // Must be **after** `u64_get` or we fuck everything up.
         self.index += 1;
+
         ret
     }
 }

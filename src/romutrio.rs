@@ -43,9 +43,11 @@ impl Generator for RomuTrio {
     #[cfg_attr(feature = "inline", inline)]
     fn u64(&mut self) -> u64 {
         let tmp = self.state;
+
         self.state[0] = tmp[2].wrapping_mul(15241094284759029579);
         self.state[1] = tmp[1].wrapping_sub(tmp[0]).rotate_left(12);
         self.state[2] = tmp[2].wrapping_sub(tmp[1]).rotate_left(44);
+
         tmp[0]
     }
 }
