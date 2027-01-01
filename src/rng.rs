@@ -745,27 +745,22 @@ pub trait Generator: crate::private::Sealed + Sized {
         let len = slice.len();
         let slice_ptr = slice.as_mut_ptr();
 
-        // Correct branch should be chosen at compile time.
-        if usize::BITS <= u32::BITS {
-            for i in (1..len).rev() {
-                let j = self.u32_bound_inclusive(i as u32) as usize;
-                // SAFETY: Index 'i' will always be in bounds because it's
-                // bounded by slice length; index 'j' will always be
-                // in bounds because it's bounded by 'i'.
-                // The `Generator` trait is sealed, so we know the user can't
-                // override any internal details and do some stupid shit that
-                // would cause this operation to become an OOB problem.
-                unsafe {
-                    ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
-                }
-            }
-        } else {
-            for i in (1..len).rev() {
-                let j = self.u64_bound_inclusive(i as u64) as usize;
-                // SAFETY: Same as above.
-                unsafe {
-                    ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
-                }
+        for i in (1..len).rev() {
+            // Correct branch should be chosen at compile time.
+            let j = if usize::BITS <= u32::BITS {
+                self.u32_bound_inclusive(i as u32) as usize
+            } else {
+                self.u64_bound_inclusive(i as u64) as usize
+            };
+
+            // SAFETY: Index 'i' will always be in bounds because it's
+            // bounded by slice length; index 'j' will always be
+            // in bounds because it's bounded by 'i'.
+            // The `Generator` trait is sealed, so we know the user can't
+            // override any internal details and do some stupid shit that
+            // would cause this operation to become an OOB problem.
+            unsafe {
+                ptr::swap(slice_ptr.add(i), slice_ptr.add(j));
             }
         }
     }
